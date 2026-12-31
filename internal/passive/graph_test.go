@@ -51,11 +51,13 @@ func TestBuildGraphKeepsDNSEvidenceSpecificToEachHostname(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(doc.Relationships) != 2 {
-		t.Fatalf("expected two hostname-to-IP relationships, got %d", len(doc.Relationships))
-	}
+	dnsEdges := 0
 	seenSubjects := map[string]bool{}
 	for _, edge := range doc.Relationships {
+		if edge.Kind != "resolves-to" {
+			continue
+		}
+		dnsEdges++
 		if len(edge.Evidence) != 1 {
 			t.Fatalf("expected one edge-specific evidence reference: %+v", edge)
 		}
@@ -64,6 +66,9 @@ func TestBuildGraphKeepsDNSEvidenceSpecificToEachHostname(t *testing.T) {
 				seenSubjects[evidence.Subject] = true
 			}
 		}
+	}
+	if dnsEdges != 2 {
+		t.Fatalf("expected two hostname-to-IP relationships, got %d", dnsEdges)
 	}
 	if !seenSubjects["one.example.com"] || !seenSubjects["two.example.com"] {
 		t.Fatalf("DNS relationship evidence must identify each hostname, got %#v", seenSubjects)

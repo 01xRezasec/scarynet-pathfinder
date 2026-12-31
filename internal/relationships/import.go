@@ -94,7 +94,7 @@ func Apply(doc *model.Document, bundle Bundle, evidenceRoot string) error {
 	for _, i := range doc.Identities {
 		nodes[i.ID] = true
 	}
-	root, err := filepath.Abs(evidenceRoot)
+	root, err := filepath.EvalSymlinks(evidenceRoot)
 	if err != nil {
 		return fmt.Errorf("resolve evidence root: %w", err)
 	}
@@ -169,17 +169,23 @@ func verifyArtifact(root, relative, expected string) (string, error) {
 	if _, err := hex.DecodeString(expected); err != nil {
 		return "", fmt.Errorf("invalid sha256")
 	}
-	full := filepath.Join(root, relative)
-	rel, err := filepath.Rel(root, full)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
-		return "", fmt.Errorf("artifact path escapes evidence directory")
-	}
-	info, err := os.Lstat(full)
-	if err != nil {
-		return "", fmt.Errorf("cannot access artifact: %w", err)
-	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || info.Size() > 10<<20 {
-		return "", fmt.Errorf("artifact must be a regular non-symlink file no larger than 10 MiB")
+	full := root
+	parts := strings.Split(relative, string(os.PathSeparator))
+	for index, part := range parts {
+		full = filepath.Join(full, part)
+		info, err := os.Lstat(full)
+		if err != nil {
+			return "", fmt.Errorf("cannot access artifact: %w", err)
+		}
+		if info.Mode()&os.ModeSymlink != 0 {
+			return "", fmt.Errorf("artifact path must not contain symlinks")
+		}
+		if index < len(parts)-1 && !info.IsDir() {
+			return "", fmt.Errorf("artifact path component is not a directory")
+		}
+		if index == len(parts)-1 && (!info.Mode().IsRegular() || info.Size() > 10<<20) {
+			return "", fmt.Errorf("artifact must be a regular file no larger than 10 MiB")
+		}
 	}
 	file, err := os.Open(full)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 
 func TestAppendSharedAddressCorrelationsAreStructural(t *testing.T) {
 	doc := model.Document{
+		Engagement: model.Engagement{Name: "shared-address test"},
 		Assets: []model.Asset{
 			{ID: "hostname/a.example", Name: "a.example", Criticality: 1},
 			{ID: "hostname/b.example", Name: "b.example", Criticality: 1},

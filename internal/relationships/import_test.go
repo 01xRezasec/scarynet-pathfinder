@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 )
@@ -53,6 +54,13 @@ func TestApplyImportsHashVerifiedAccessTransition(t *testing.T) {
 	}
 	if err := input.Validate(doc); err != nil {
 		t.Fatalf("invalid imported graph: %v", err)
+	}
+	result, err := analyze.Run(doc, analyze.Options{MaxPaths: 10, MaxDepth: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Paths) != 1 || len(result.Paths[0].Steps) != 1 || result.Paths[0].Steps[0].Kind != "authenticated-session" {
+		t.Fatalf("expected a single evidence-backed candidate path, got %+v", result.Paths)
 	}
 }
 
