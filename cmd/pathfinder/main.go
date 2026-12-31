@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 )
@@ -19,18 +20,47 @@ func main() {
 		fmt.Printf("ScaryNet PathFinder %s\n", version)
 		return
 	}
-	if len(os.Args) < 2 || os.Args[1] != "analyze" {
+	if len(os.Args) < 2 {
 		usage()
 		os.Exit(2)
 	}
+	switch os.Args[1] {
+	case "discover":
+		runDiscover(os.Args[2:])
+	case "analyze":
+		runAnalyze(os.Args[2:])
+	default:
+		usage()
+		os.Exit(2)
+	}
+}
 
+func runDiscover(args []string) {
+	fs := flag.NewFlagSet("discover", flag.ExitOnError)
+	outPath := fs.String("output", "", "Inventory JSON output (stdout when omitted)")
+	_ = fs.Parse(args)
+
+	inventory, err := discovery.Collect()
+	fatalIf(err)
+	data, err := json.MarshalIndent(inventory, "", "  ")
+	fatalIf(err)
+	data = append(data, '\n')
+	if *outPath == "" {
+		_, err = os.Stdout.Write(data)
+	} else {
+		err = os.WriteFile(filepath.Clean(*outPath), data, 0600)
+	}
+	fatalIf(err)
+}
+
+func runAnalyze(args []string) {
 	fs := flag.NewFlagSet("analyze", flag.ExitOnError)
 	inPath := fs.String("input", "", "Path to engagement JSON")
 	format := fs.String("format", "text", "Output format: text, json, html")
 	outPath := fs.String("output", "", "Output file (stdout when omitted)")
 	maxPaths := fs.Int("max-paths", 100, "Maximum candidate paths per objective (1-10000)")
 	maxDepth := fs.Int("max-depth", 12, "Maximum relationship transitions (1-64)")
-	_ = fs.Parse(os.Args[2:])
+	_ = fs.Parse(args)
 
 	if *inPath == "" {
 		fmt.Fprintln(os.Stderr, "error: --input is required")
@@ -70,7 +100,7 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "ScaryNet PathFinder - Red Team Attack Path & Exposure Analyzer")
-	fmt.Fprintln(os.Stderr, "Usage: pathfinder version | analyze --input engagement.json [--format text|json|html] [--output file]")
+	fmt.Fprintln(os.Stderr, "Usage: pathfinder version | discover [--output inventory.json] | analyze --input engagement.json [--format text|json|html] [--output file]")
 }
 
 func fatalIf(err error) {
