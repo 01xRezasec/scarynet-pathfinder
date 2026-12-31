@@ -149,7 +149,6 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 	}
 }
 
-
 func TestPublishedDemoFixtureProducesFourStepCandidate(t *testing.T) {
 	outDir := t.TempDir()
 	enriched := filepath.Join(outDir, "enriched.json")
