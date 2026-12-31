@@ -74,6 +74,9 @@ func Validate(d model.Document) error {
 		if !ids[r.From] || !ids[r.To] {
 			return fmt.Errorf("relationship %q -> %q references unknown node", r.From, r.To)
 		}
+		if r.Structural && r.PathEligible {
+			return fmt.Errorf("relationship %q -> %q cannot be both structural and path-eligible", r.From, r.To)
+		}
 		if r.From == r.To {
 			return fmt.Errorf("self relationship on %q is not allowed", r.From)
 		}
