@@ -141,7 +141,9 @@ func TestStructuralInventoryLinksAreNotAttackPaths(t *testing.T) {
 		Objectives: []string{"listener"},
 	}
 	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(got.Paths) != 0 || len(got.Unreachable) != 1 {
 		t.Fatalf("structural relation incorrectly became an attack path: %+v", got)
 	}
