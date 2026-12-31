@@ -26,6 +26,7 @@ func BuildCombinedGraph(domain Result, network NetworkResult, engagement, entryP
 	if err := appendNetworkObservations(&doc, network); err != nil {
 		return model.Document{}, err
 	}
+	appendCIDRContainmentCorrelations(&doc, network)
 	appendSharedAddressCorrelations(&doc)
 	ids := make(map[string]bool, len(doc.Assets)+len(doc.Identities))
 	for _, asset := range doc.Assets {
@@ -238,4 +239,82 @@ func sortedKeys(values map[string]string) []string {
 	}
 	sort.Strings(keys)
 	return keys
+}
+
+func appendCIDRContainmentCorrelations(doc *model.Document, result NetworkResult) {
+	if result.Collector == "" {
+		return
+	}
+	observedEvidence := map[string]string{}
+	for _, evidence := range doc.Evidence {
+		switch evidence.Kind {
+		case "dns-address-record":
+			if address := evidence.Attributes["address"]; address != "" && observedEvidence[address] == "" {
+				observedEvidence[address] = evidence.ID
+			}
+		case "rdap-registration-context":
+			if address := evidence.Subject; address != "" && observedEvidence[address] == "" {
+				observedEvidence[address] = evidence.ID
+			}
+		}
+	}
+	assets := map[string]model.Asset{}
+	for _, asset := range doc.Assets {
+		assets[asset.ID] = asset
+	}
+	edges := map[string]bool{}
+	for _, edge := range doc.Relationships {
+		edges[edge.From+"|"+edge.To+"|"+edge.Kind] = true
+	}
+	evidenceIDs := map[string]bool{}
+	for _, evidence := range doc.Evidence {
+		evidenceIDs[evidence.ID] = true
+	}
+	for _, seed := range result.ApprovedSeeds {
+		kind, value, ok := strings.Cut(seed, ":")
+		if !ok || kind != "cidr" {
+			continue
+		}
+		prefix, err := netip.ParsePrefix(value)
+		if err != nil || prefix.Masked().String() != value {
+			continue
+		}
+		cidrID := networkSeedAssetID("cidr", value)
+		if _, exists := assets[cidrID]; !exists {
+			continue
+		}
+		scopeEvidenceID := "ev/scope/cidr/" + stableID(value)
+		if !evidenceIDs[scopeEvidenceID] {
+			doc.Evidence = append(doc.Evidence, model.Evidence{
+				ID: scopeEvidenceID, Kind: "approved-scope-cidr", Source: "operator-approved-scope",
+				ObservedAt: result.CompletedAt, Collector: result.Collector, Subject: value,
+				Attributes: map[string]string{"scope": "explicitly-approved"},
+			})
+			evidenceIDs[scopeEvidenceID] = true
+		}
+		for _, asset := range doc.Assets {
+			if asset.Type != "ip-address" {
+				continue
+			}
+			address, err := netip.ParseAddr(asset.Name)
+			if err != nil || !prefix.Contains(address) {
+				continue
+			}
+			observationID := observedEvidence[address.String()]
+			if observationID == "" {
+				continue
+			}
+			key := asset.ID + "|" + cidrID + "|within-network-prefix"
+			if edges[key] {
+				continue
+			}
+			doc.Relationships = append(doc.Relationships, model.Relationship{
+				From: asset.ID, To: cidrID, Kind: "within-network-prefix", Confidence: 100,
+				Evidence: []string{observationID, scopeEvidenceID},
+				Notes: "The observed IP address falls within an explicitly approved CIDR. This is deterministic scope correlation, not proof of access or ownership.",
+				Structural: true,
+			})
+			edges[key] = true
+		}
+	}
 }
