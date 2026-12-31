@@ -1,43 +1,54 @@
 # Input format (version 1)
 
-PathFinder consumes exactly one JSON document. Unknown fields and trailing JSON documents are rejected to catch malformed input and schema mistakes.
+PathFinder consumes exactly one JSON document. Unknown fields and trailing JSON documents are rejected.
 
 ## Graph elements
 
-- `assets`: systems and other in-scope assets. `criticality` is an integer from 1 (low) to 5 (critical).
-- `identities`: human, service, or other identities represented as graph nodes.
-- `relationships`: directed, evidence-backed transitions. Each requires `from`, `to`, `kind`, `confidence` (1–100), and at least one non-empty evidence reference.
-- `entry_points`: node IDs that represent authorized assessment starting positions.
-- `objectives`: node IDs representing agreed assessment objectives.
+- `assets`: systems and other in-scope objects. `criticality` is 1–5.
+- `identities`: human, service, or other identities.
+- `evidence`: optional evidence records with unique IDs, source, collector, observation time, subject, and observed attributes.
+- `relationships`: directed relationships with `from`, `to`, `kind`, `confidence` (1–100), and evidence references.
+- `entry_points`: authorized assessment starting nodes.
+- `objectives`: agreed assessment objectives.
 
-IDs must be unique across assets and identities. Relationship endpoints and entry/objective IDs must resolve to known nodes. Self-edges, duplicate relationships (same source, destination, and kind), duplicate entry points/objectives, and empty evidence references are rejected.
+Assets may include `provenance` fields: source, observation time, collector, and collection method. Relationships may set `structural: true` for topology/containment links. Structural relationships remain in graph counts but are excluded from candidate attack-path traversal. Omitted `structural` means the relationship is traversable and should only be used when it represents an evidence-backed access transition.
+
+IDs must be unique across assets and identities. Relationship endpoints and entry/objective IDs must resolve to known nodes. Self-edges, duplicate relationships, duplicate entry points/objectives, and empty evidence references are rejected. When an evidence array is supplied, every relationship evidence reference must resolve to a record in that array.
 
 ## Local Linux discovery
 
-`pathfinder discover --output inventory.json` creates a separate inventory document. It records the collection timestamp, collector name, hostname, OS/kernel metadata, network interfaces and addresses, local route table, visible listening sockets, visible process names, and known limitations.
+`pathfinder discover --output inventory.json` records collection time, collector, hostname, OS/kernel metadata, network interfaces and addresses, local IPv4 routes, visible listening sockets, visible process names, and collection limitations.
 
-This inventory is intentionally distinct from the engagement graph input. A local observation is not automatically an access relationship and must not be treated as proof of reachability to another asset. Import/mapping into the graph will preserve source and observation metadata in a later workflow.
+List stable normalized asset IDs:
 
-The collector is local-only and read-only. It does not scan networks, query remote hosts, authenticate, collect credentials, or execute commands. Results may be incomplete due to permissions, namespaces, containers, or host configuration. An organization-wide inventory requires multiple authorized collectors and data sources.
+`pathfinder inventory-assets --input inventory.json`
+
+Convert the inventory into an engagement graph:
+
+`pathfinder import-inventory --input inventory.json --objective ASSET_ID --output engagement.json`
+
+The importer creates host, interface, IP-address, route, listening-service, and process assets. Every asset receives provenance, and each observation is represented by an evidence record. Structural links describe facts such as host-to-interface or host-to-listener. They are not attack-path transitions and are not traversed by the analysis engine.
+
+The local collector is read-only. It does not scan networks, query remote hosts, authenticate, collect credentials, or execute commands. Results may be incomplete due to permissions, namespaces, containers, or host configuration. An organization-wide inventory requires multiple authorized collectors and data sources. Windows/Active Directory, remote infrastructure, and cloud collectors are not included in this Linux collector.
 
 ## Confidence and priority
 
-A candidate path is a chain of supplied relationships connecting an entry point to an objective.
+A candidate path is a chain of traversable, evidence-backed relationships connecting an entry point to an objective.
 
-Path confidence is the compounded product of the edge confidence values. For example, two transitions with 90% and 80% confidence produce a path confidence of 72%.
+Path confidence is the compounded product of edge confidence values. For example, 90% and 80% produce 72%.
 
-Priority is calculated as:
+Priority is:
 
 `objective criticality × 20 × path confidence ÷ 100`
 
-The resulting score ranges from 0 to 100 and is used to sort candidate paths. It is not a probability of compromise, exploitability rating, or claim that a path is operationally viable. Identity objectives use the baseline criticality of 1 because identities do not currently have a separate criticality field.
+This 0–100 score is a sorting aid, not a probability of compromise or exploitability rating. Identity objectives use baseline criticality 1 because identities do not currently have a separate criticality field.
 
 ## Analysis bounds
 
 - `--max-paths`: maximum candidate paths retained per objective.
-- `--max-depth`: maximum number of relationship transitions in a path.
+- `--max-depth`: maximum relationship transitions in a path.
 
-If a bound is reached, the report marks the analysis as potentially incomplete. Increase bounds only when the input graph and available resources justify it.
+If a bound is reached, the report marks analysis as potentially incomplete.
 
 ## Limitations
 
