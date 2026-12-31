@@ -11,14 +11,14 @@ import (
 
 func TestHTMLIncludesInventoryEvidenceAndRelationships(t *testing.T) {
 	doc := model.Document{
-		Version: "1",
-		Collection: model.Collection{Collector: "test-collector", CollectedAt: time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), Limitations: []string{"local-only"}},
-		Engagement: model.Engagement{Name: "Test engagement", Scope: "example.test"},
-		Assets: []model.Asset{{ID: "host/test", Name: "test-host", Type: "host", Criticality: 3, Provenance: model.Provenance{Source: "test-collector", Collector: "test-collector", Method: "read-only"}}},
-		Evidence: []model.Evidence{{ID: "ev/host-test", Kind: "host-metadata", Source: "test-collector", Subject: "host/test", Attributes: map[string]string{"platform": "Debian"}}},
+		Version:       "1",
+		Collection:    model.Collection{Collector: "test-collector", CollectedAt: time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC), Limitations: []string{"local-only"}},
+		Engagement:    model.Engagement{Name: "Test engagement", Scope: "example.test"},
+		Assets:        []model.Asset{{ID: "host/test", Name: "test-host", Type: "host", Criticality: 3, Provenance: model.Provenance{Source: "test-collector", Collector: "test-collector", Method: "read-only"}}},
+		Evidence:      []model.Evidence{{ID: "ev/host-test", Kind: "host-metadata", Source: "test-collector", Subject: "host/test", Attributes: map[string]string{"platform": "Debian"}}},
 		Relationships: []model.Relationship{{From: "host/test", To: "host/test", Kind: "observed", Confidence: 100, Evidence: []string{"ev/host-test"}, Structural: true}},
-		EntryPoints: []string{"host/test"},
-		Objectives: []string{"host/test"},
+		EntryPoints:   []string{"host/test"},
+		Objectives:    []string{"host/test"},
 	}
 	result := analyze.Result{Engagement: "Test engagement", NodeLabels: map[string]string{"host/test": "test-host"}, Nodes: 1, Relationships: 1}
 	html, err := HTML(doc, result)
