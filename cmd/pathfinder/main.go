@@ -15,8 +15,8 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/passive"
-	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/relationships"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 	seedpkg "github.com/01xRezasec/scarynet-pathfinder/internal/seed"
 )
 
