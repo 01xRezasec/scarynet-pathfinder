@@ -148,3 +148,58 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 		}
 	}
 }
+
+
+func TestPublishedDemoFixtureProducesFourStepCandidate(t *testing.T) {
+	outDir := t.TempDir()
+	enriched := filepath.Join(outDir, "enriched.json")
+	reportPath := filepath.Join(outDir, "report.json")
+	htmlPath := filepath.Join(outDir, "report.html")
+
+	run := func(args ...string) []byte {
+		t.Helper()
+		cmd := exec.Command("go", append([]string{"run", "."}, args...)...)
+		output, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("pathfinder %s failed: %v\\n%s", strings.Join(args, " "), err, output)
+		}
+		return output
+	}
+
+	run("import-relationships",
+		"--input", "../../examples/demo/engagement.json",
+		"--assertions", "../../examples/demo/assertions.json",
+		"--evidence-dir", "../../examples/demo/evidence",
+		"--output", enriched)
+	run("analyze", "--input", enriched, "--format", "json", "--output", reportPath)
+	data, err := os.ReadFile(reportPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report map[string]any
+	if err := json.Unmarshal(data, &report); err != nil {
+		t.Fatal(err)
+	}
+	paths, ok := report["Paths"].([]any)
+	if !ok || len(paths) != 1 {
+		t.Fatalf("expected one candidate path from published demo, got %#v", report["Paths"])
+	}
+	steps, ok := paths[0].(map[string]any)["Steps"].([]any)
+	if !ok || len(steps) != 4 {
+		t.Fatalf("expected four evidence-backed transitions, got %#v", paths[0])
+	}
+	run("analyze", "--input", enriched, "--format", "html", "--output", htmlPath)
+	html, err := os.ReadFile(htmlPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, expected := range []string{
+		"ScaryNet PathFinder", "Remote Access Gateway", "Support Operator",
+		"Internal Application", "Application Service Identity", "Customer Database",
+		"Evidence register", "Candidate path 1", "65%",
+	} {
+		if !strings.Contains(string(html), expected) {
+			t.Errorf("published demo HTML report missing %q", expected)
+		}
+	}
+}
