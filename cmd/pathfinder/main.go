@@ -1,15 +1,15 @@
 package main
 
 import (
-	"encoding/json"
+	"context"\n\t"encoding/json"
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"
+	"path/filepath"\n\t"net/url"\n\t"strings"\n\t"time"
 
 	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
-	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/input"\n\t"github.com/01xRezasec/scarynet-pathfinder/internal/passive"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 	seedpkg "github.com/01xRezasec/scarynet-pathfinder/internal/seed"
 )
@@ -97,7 +97,52 @@ func runInventoryAssets(args []string) {
 	}
 }
 
-func runImportInventory(args []string) {
+
+func runPassiveDiscover(args []string) {
+	fs := flag.NewFlagSet("passive-discover", flag.ExitOnError)
+	inPath := fs.String("input", "", "Text file with domain or URL seeds")
+	scopePath := fs.String("scope", "", "JSON file containing explicitly approved scope")
+	outPath := fs.String("output", "passive-inventory.json", "Passive inventory JSON output")
+	timeout := fs.Duration("timeout", 45*time.Second, "Overall collection timeout")
+	_ = fs.Parse(args)
+	if *inPath == "" || *scopePath == "" {
+		fatalIf(fmt.Errorf("--input and --scope are required; passive discovery requires an explicit authorization scope"))
+	}
+	if *timeout < time.Second || *timeout > 5*time.Minute {
+		fatalIf(fmt.Errorf("--timeout must be between 1s and 5m"))
+	}
+	values, err := seedpkg.LoadLines(*inPath)
+	fatalIf(err)
+	raw, err := os.ReadFile(*scopePath)
+	fatalIf(err)
+	var scope seedpkg.Scope
+	fatalIf(json.Unmarshal(raw, &scope))
+	normalized, err := seedpkg.Normalize(values, scope)
+	fatalIf(err)
+	domains := make([]string, 0, len(normalized.Seeds))
+	for _, item := range normalized.Seeds {
+		if !item.InScope { continue }
+		switch item.Kind {
+		case "domain":
+			domains = append(domains, item.Normalized)
+		case "url":
+			u, parseErr := url.Parse(item.Normalized)
+			fatalIf(parseErr)
+			domains = append(domains, u.Hostname())
+		}
+	}
+	if len(domains) == 0 {
+		fatalIf(fmt.Errorf("no in-scope domain or URL seeds; IP, CIDR, ASN and organization labels are not queried by this collector"))
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	result, err := passive.Discover(ctx, domains)
+	fatalIf(err)
+	data, err := json.MarshalIndent(result, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\\n'))
+}
+\nfunc runImportInventory(args []string) {
 	fs := flag.NewFlagSet("import-inventory", flag.ExitOnError)
 	inPath := fs.String("input", "", "Path to discovery inventory JSON")
 	outPath := fs.String("output", "engagement.json", "Graph document output")
@@ -171,7 +216,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
 	fmt.Fprintln(os.Stderr, "  pathfinder version")
 	fmt.Fprintln(os.Stderr, "  pathfinder discover [--output inventory.json]")
-	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")\n\tfmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")

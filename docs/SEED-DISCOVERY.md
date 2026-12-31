@@ -33,7 +33,7 @@ Run:
 pathfinder seed-normalize --input seeds.txt --scope scope.json --output normalized-seeds.json
 ```
 
-The command classifies, normalizes, deduplicates, and checks each seed against the explicit scope. It does not perform DNS queries, network requests, scanning, or asset discovery yet.
+The command classifies, normalizes, deduplicates, and checks each seed against the explicit scope. It does not perform network requests.\n\n## Passive organization discovery\n\nFor explicitly approved domain seeds, run:\n\n```sh\npathfinder passive-discover --input seeds.txt --scope scope.json --output passive-inventory.json\n```\n\nThe collector queries public Certificate Transparency records for each approved domain, accepts only names that match the approved domain at a DNS-label boundary, and performs DNS resolution for those names. It does not scan ports, probe services, authenticate, exploit, or connect to discovered hosts. Requests have an overall timeout and CT responses are size-limited. The JSON inventory records the hostname, public source, observation time, confidence, and any resolved addresses. Lookup failures are retained as warnings.\n\nOnly approved domain and URL seeds are used by this collector. IP, CIDR, ASN, and organization-label seeds are not expanded or queried. CT presence is evidence that a name appeared in a certificate, not proof that the organization owns or controls the underlying infrastructure. Hosting providers and other third parties must be reviewed separately before any further assessment.
 
 ## Important scope behavior
 
