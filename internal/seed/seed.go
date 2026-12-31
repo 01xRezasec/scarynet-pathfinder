@@ -150,7 +150,7 @@ func classify(raw string) (Item, error) {
 	if validDomain(domain) {
 		return Item{Input: value, Kind: "domain", Normalized: domain}, nil
 	}
-	if strings.ContainsAny(value, " /\\") || len(value) > 200 {
+	if strings.ContainsAny(value, "/\\") || len(value) > 200 {
 		return Item{}, fmt.Errorf("unsupported seed; expected domain, IP, CIDR, ASN, URL, or organization name")
 	}
 	return Item{Input: value, Kind: "organization", Normalized: value}, nil
