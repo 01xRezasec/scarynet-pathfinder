@@ -12,6 +12,14 @@ PathFinder consumes exactly one JSON document. Unknown fields and trailing JSON 
 
 IDs must be unique across assets and identities. Relationship endpoints and entry/objective IDs must resolve to known nodes. Self-edges, duplicate relationships (same source, destination, and kind), duplicate entry points/objectives, and empty evidence references are rejected.
 
+## Local Linux discovery
+
+`pathfinder discover --output inventory.json` creates a separate inventory document. It records the collection timestamp, collector name, hostname, OS/kernel metadata, network interfaces and addresses, local route table, visible listening sockets, visible process names, and known limitations.
+
+This inventory is intentionally distinct from the engagement graph input. A local observation is not automatically an access relationship and must not be treated as proof of reachability to another asset. Import/mapping into the graph will preserve source and observation metadata in a later workflow.
+
+The collector is local-only and read-only. It does not scan networks, query remote hosts, authenticate, collect credentials, or execute commands. Results may be incomplete due to permissions, namespaces, containers, or host configuration. An organization-wide inventory requires multiple authorized collectors and data sources.
+
 ## Confidence and priority
 
 A candidate path is a chain of supplied relationships connecting an entry point to an objective.
