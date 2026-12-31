@@ -3,11 +3,11 @@ package model
 type Document struct {
 	Version       string         `json:"version"`
 	Engagement    Engagement     `json:"engagement"`
-	Assets         []Asset        `json:"assets"`
-	Identities     []Identity     `json:"identities"`
-	Relationships  []Relationship `json:"relationships"`
-	EntryPoints    []string       `json:"entry_points"`
-	Objectives     []string       `json:"objectives"`
+	Assets        []Asset        `json:"assets"`
+	Identities    []Identity     `json:"identities"`
+	Relationships []Relationship `json:"relationships"`
+	EntryPoints   []string       `json:"entry_points"`
+	Objectives    []string       `json:"objectives"`
 }
 
 type Engagement struct {
