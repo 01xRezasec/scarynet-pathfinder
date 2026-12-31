@@ -44,7 +44,9 @@ func TestIPv6AssetIDsAreUnambiguous(t *testing.T) {
 	ids := AssetIDs(inv)
 	seen := map[string]bool{}
 	for _, id := range ids {
-		if seen[id] { t.Fatalf("duplicate asset ID %q", id) }
+		if seen[id] {
+			t.Fatalf("duplicate asset ID %q", id)
+		}
 		seen[id] = true
 	}
 	if !seen["ip/v6-00000000000000000000000000000001"] {
