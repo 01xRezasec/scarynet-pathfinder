@@ -1,0 +1,24 @@
+{
+  "version": "1",
+  "engagement": {
+    "name": "Sample External-to-Internal Assessment",
+    "scope": "Illustrative data only"
+  },
+  "assets": [
+    {"id":"edge-vpn","name":"Remote Access Gateway","type":"network-edge","criticality":3,"external":true},
+    {"id":"app-01","name":"Internal Application","type":"application","criticality":4},
+    {"id":"db-01","name":"Customer Database","type":"database","criticality":5}
+  ],
+  "identities": [
+    {"id":"user-support","name":"Support Operator","kind":"human"},
+    {"id":"svc-app","name":"Application Service Identity","kind":"service"}
+  ],
+  "relationships": [
+    {"from":"edge-vpn","to":"user-support","kind":"authenticated-session","confidence":90,"evidence":["EV-001"],"notes":"Documented test account access."},
+    {"from":"user-support","to":"app-01","kind":"application-role","confidence":85,"evidence":["EV-002"]},
+    {"from":"app-01","to":"svc-app","kind":"service-execution-context","confidence":95,"evidence":["EV-003"]},
+    {"from":"svc-app","to":"db-01","kind":"database-connectivity","confidence":90,"evidence":["EV-004"]}
+  ],
+  "entry_points": ["edge-vpn"],
+  "objectives": ["db-01"]
+}
