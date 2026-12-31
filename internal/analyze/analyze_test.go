@@ -135,7 +135,7 @@ func TestStructuralInventoryLinksAreNotAttackPaths(t *testing.T) {
 			{ID: "listener", Name: "HTTPS Listener", Criticality: 4},
 		},
 		Relationships: []model.Relationship{
-			{From: "host", To: "listener", Kind: "hosts-listener", PathEligible: true, Confidence: 100, Evidence: []string{"EV-1"}, Structural: true},
+			{From: "host", To: "listener", Kind: "hosts-listener", Confidence: 100, Evidence: []string{"EV-1"}, Structural: true},
 		},
 		EntryPoints: []string{"host"},
 		Objectives:  []string{"listener"},
@@ -149,6 +149,24 @@ func TestStructuralInventoryLinksAreNotAttackPaths(t *testing.T) {
 	}
 	if got.Relationships != 1 {
 		t.Fatalf("structural link should remain visible in graph stats, got %d", got.Relationships)
+	}
+}
+
+func TestUnclassifiedRelationshipIsNotAnAttackPath(t *testing.T) {
+	doc := model.Document{
+		Engagement: model.Engagement{Name: "observational graph"},
+		Assets: []model.Asset{
+			{ID: "entry", Name: "Entry", Criticality: 1},
+			{ID: "target", Name: "Target", Criticality: 5},
+		},
+		Relationships: []model.Relationship{{From: "entry", To: "target", Kind: "observed-association", Confidence: 100, Evidence: []string{"EV-1"}}},
+		EntryPoints: []string{"entry"},
+		Objectives: []string{"target"},
+	}
+	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
+	if err != nil { t.Fatal(err) }
+	if len(got.Paths) != 0 || len(got.Unreachable) != 1 {
+		t.Fatalf("unclassified relationship must not be traversed: %+v", got)
 	}
 }
 
