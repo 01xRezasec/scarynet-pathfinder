@@ -43,7 +43,7 @@ func TestBuildGraphRejectsUnknownSelectionsAndInvalidAddresses(t *testing.T) {
 
 func TestBuildGraphKeepsDNSEvidenceSpecificToEachHostname(t *testing.T) {
 	observed := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed, Assets: []Asset{
+	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed, ApprovedDomains: []string{"example.com"}, Assets: []Asset{
 		{Hostname: "one.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95},
 		{Hostname: "two.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95},
 	}}
