@@ -14,31 +14,31 @@ import (
 )
 
 const (
-	defaultEndpoint = "https://crt.sh/"
-	maxResponseBytes = 5 << 20
+	defaultEndpoint   = "https://crt.sh/"
+	maxResponseBytes  = 5 << 20
 	maxNamesPerDomain = 500
 )
 
 type Asset struct {
-	Hostname  string    `json:"hostname"`
-	Addresses []string  `json:"addresses,omitempty"`
-	Source    string    `json:"source"`
-	ObservedAt time.Time `json:"observed_at"`
-	Confidence int      `json:"confidence"`
-	Disposition string  `json:"disposition"`
+	Hostname    string    `json:"hostname"`
+	Addresses   []string  `json:"addresses,omitempty"`
+	Source      string    `json:"source"`
+	ObservedAt  time.Time `json:"observed_at"`
+	Confidence  int       `json:"confidence"`
+	Disposition string    `json:"disposition"`
 }
 
 type Result struct {
-	SchemaVersion string   `json:"schema_version"`
-	Collector     string   `json:"collector"`
+	SchemaVersion string    `json:"schema_version"`
+	Collector     string    `json:"collector"`
 	StartedAt     time.Time `json:"started_at"`
 	CompletedAt   time.Time `json:"completed_at"`
-	Assets        []Asset  `json:"assets"`
-	Warnings      []string `json:"warnings,omitempty"`
+	Assets        []Asset   `json:"assets"`
+	Warnings      []string  `json:"warnings,omitempty"`
 }
 
 type certificateRecord struct {
-	NameValue string `json:"name_value"`
+	NameValue  string `json:"name_value"`
 	CommonName string `json:"common_name"`
 }
 
@@ -125,18 +125,26 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 			}
 		}
 		ordered := make([]string, 0, len(names))
-		for name := range names { ordered = append(ordered, name) }
+		for name := range names {
+			ordered = append(ordered, name)
+		}
 		sort.Strings(ordered)
 		for _, name := range ordered {
-			if seenAssets[name] { continue }
+			if seenAssets[name] {
+				continue
+			}
 			seenAssets[name] = true
-			asset := Asset{Hostname:name, Source:"Certificate Transparency (public)", ObservedAt:time.Now().UTC(), Confidence:85, Disposition:"observed-in-approved-domain"}
+			asset := Asset{Hostname: name, Source: "Certificate Transparency (public)", ObservedAt: time.Now().UTC(), Confidence: 85, Disposition: "observed-in-approved-domain"}
 			ips, lookupErr := dns.LookupIPAddr(ctx, name)
 			if lookupErr == nil {
-				for _, ip := range ips { asset.Addresses = append(asset.Addresses, ip.IP.String()) }
+				for _, ip := range ips {
+					asset.Addresses = append(asset.Addresses, ip.IP.String())
+				}
 				sort.Strings(asset.Addresses)
 				asset.Addresses = unique(asset.Addresses)
-				if len(asset.Addresses) > 0 { asset.Confidence = 95 }
+				if len(asset.Addresses) > 0 {
+					asset.Confidence = 95
+				}
 			} else {
 				result.Warnings = append(result.Warnings, name+": DNS resolution failed: "+lookupErr.Error())
 			}
@@ -144,7 +152,7 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 		}
 	}
 	result.CompletedAt = time.Now().UTC()
-	sort.Slice(result.Assets, func(i,j int) bool { return result.Assets[i].Hostname < result.Assets[j].Hostname })
+	sort.Slice(result.Assets, func(i, j int) bool { return result.Assets[i].Hostname < result.Assets[j].Hostname })
 	if len(result.Assets) == 0 && len(result.Warnings) > 0 {
 		return result, fmt.Errorf("passive discovery produced no assets; see warnings")
 	}
@@ -152,19 +160,31 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 }
 
 func validDomain(value string) bool {
-	if len(value) == 0 || len(value) > 253 || !strings.Contains(value, ".") { return false }
+	if len(value) == 0 || len(value) > 253 || !strings.Contains(value, ".") {
+		return false
+	}
 	for _, label := range strings.Split(value, ".") {
-		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' { return false }
+		if len(label) == 0 || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
 		for _, r := range label {
-			if !(r >= 'a' && r <= 'z') && !(r >= '0' && r <= '9') && r != '-' { return false }
+			if !(r >= 'a' && r <= 'z') && !(r >= '0' && r <= '9') && r != '-' {
+				return false
+			}
 		}
 	}
 	return true
 }
 
 func unique(values []string) []string {
-	if len(values) < 2 { return values }
+	if len(values) < 2 {
+		return values
+	}
 	out := values[:1]
-	for _, value := range values[1:] { if value != out[len(out)-1] { out = append(out, value) } }
+	for _, value := range values[1:] {
+		if value != out[len(out)-1] {
+			out = append(out, value)
+		}
+	}
 	return out
 }
