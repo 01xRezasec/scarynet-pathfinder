@@ -9,7 +9,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
 	"time"
 
@@ -20,34 +19,36 @@ type Bundle struct {
 	SchemaVersion string      `json:"schema_version"`
 	Assertions    []Assertion `json:"assertions"`
 }
+
 type Assertion struct {
-	From string `json:"from"`
-	To string `json:"to"`
-	Kind string `json:"kind"`
-	Classification string `json:"classification"`
-	Confidence int `json:"confidence"`
-	Status string `json:"status"`
-	Method string `json:"validation_method"`
-	Reviewer string `json:"reviewer"`
-	Source string `json:"source"`
-	ObservedAt time.Time `json:"observed_at"`
-	EvidenceKind string `json:"evidence_kind"`
-	Artifact string `json:"artifact"`
-	SHA256 string `json:"sha256"`
-	Notes string `json:"notes,omitempty"`
+	From           string    `json:"from"`
+	To             string    `json:"to"`
+	Kind           string    `json:"kind"`
+	Classification string    `json:"classification"`
+	Confidence     int       `json:"confidence"`
+	Status         string    `json:"status"`
+	Method         string    `json:"validation_method"`
+	Reviewer       string    `json:"reviewer"`
+	Source         string    `json:"source"`
+	ObservedAt     time.Time `json:"observed_at"`
+	EvidenceKind   string    `json:"evidence_kind"`
+	Artifact       string    `json:"artifact"`
+	SHA256         string    `json:"sha256"`
+	Notes          string    `json:"notes,omitempty"`
 }
 
-var accessEvidence = map[string]map[string]bool{
-	"authenticated-session": {"access-validation": true, "identity-provider-audit": true},
-	"application-role": {"application-authorization-export": true, "access-validation": true},
-	"service-execution-context": {"service-identity-audit": true, "access-validation": true},
-	"database-connectivity": {"database-grant-export": true, "access-validation": true},
-	"cloud-role-assumption": {"cloud-iam-policy-export": true, "access-validation": true},
-	"directory-admin-right": {"directory-acl-export": true, "access-validation": true},
-	"remote-admin-access": {"remote-access-policy-export": true, "access-validation": true},
-	"network-policy-permits": {"network-policy-export": true, "access-validation": true},
-	"delegated-administration": {"delegation-audit": true, "access-validation": true},
+var accessEvidence = map[string]string{
+	"authenticated-session":     "identity-provider-audit",
+	"application-role":          "application-authorization-export",
+	"service-execution-context": "service-identity-audit",
+	"database-connectivity":     "database-grant-export",
+	"cloud-role-assumption":     "cloud-iam-policy-export",
+	"directory-admin-right":     "directory-acl-export",
+	"remote-admin-access":       "remote-access-policy-export",
+	"network-policy-permits":    "network-policy-export",
+	"delegated-administration":  "delegation-audit",
 }
+
 var correlationKinds = map[string]bool{
 	"shared-address": true, "within-network-prefix": true, "service-reference": true,
 	"same-principal": true, "shared-hosting": true, "cloud-resource-reference": true,
@@ -56,88 +57,147 @@ var correlationKinds = map[string]bool{
 func Load(path string) (Bundle, error) {
 	var bundle Bundle
 	info, err := os.Stat(path)
-	if err != nil { return bundle, fmt.Errorf("stat assertion bundle: %w", err) }
-	if !info.Mode().IsRegular() || info.Size() > 1<<20 { return bundle, fmt.Errorf("assertion bundle must be a regular file no larger than 1 MiB") }
+	if err != nil {
+		return bundle, fmt.Errorf("stat assertion bundle: %w", err)
+	}
+	if !info.Mode().IsRegular() || info.Size() > 1<<20 {
+		return bundle, fmt.Errorf("assertion bundle must be a regular file no larger than 1 MiB")
+	}
 	data, err := os.ReadFile(path)
-	if err != nil { return bundle, fmt.Errorf("read assertion bundle: %w", err) }
+	if err != nil {
+		return bundle, fmt.Errorf("read assertion bundle: %w", err)
+	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
-	if err := dec.Decode(&bundle); err != nil { return bundle, fmt.Errorf("parse assertion bundle: %w", err) }
+	if err := dec.Decode(&bundle); err != nil {
+		return bundle, fmt.Errorf("parse assertion bundle: %w", err)
+	}
 	var extra any
-	if err := dec.Decode(&extra); err != io.EOF { return bundle, fmt.Errorf("assertion bundle must contain exactly one JSON document") }
-	if bundle.SchemaVersion != "1" || len(bundle.Assertions) == 0 { return bundle, fmt.Errorf("unsupported or empty assertion bundle") }
+	if err := dec.Decode(&extra); err != io.EOF {
+		return bundle, fmt.Errorf("assertion bundle must contain exactly one JSON document")
+	}
+	if bundle.SchemaVersion != "1" || len(bundle.Assertions) == 0 {
+		return bundle, fmt.Errorf("unsupported or empty assertion bundle")
+	}
 	return bundle, nil
 }
 
 // Apply verifies artifact digests and imports reviewed assertions. Artifact bytes are never copied into the graph.
 func Apply(doc *model.Document, bundle Bundle, evidenceRoot string) error {
-	if doc == nil || bundle.SchemaVersion != "1" || len(bundle.Assertions) == 0 { return fmt.Errorf("document and a non-empty version 1 assertion bundle are required") }
+	if doc == nil || bundle.SchemaVersion != "1" || len(bundle.Assertions) == 0 {
+		return fmt.Errorf("document and a non-empty version 1 assertion bundle are required")
+	}
 	nodes := map[string]bool{}
-	for _, a := range doc.Assets { nodes[a.ID] = true }
-	for _, i := range doc.Identities { nodes[i.ID] = true }
-	evidenceIDs := map[string]bool{}
-	for _, e := range doc.Evidence { evidenceIDs[e.ID] = true }
-	edgeIDs := map[string]bool{}
-	for _, e := range doc.Relationships { edgeIDs[e.From+"|"+e.To+"|"+e.Kind] = true }
+	for _, a := range doc.Assets {
+		nodes[a.ID] = true
+	}
+	for _, i := range doc.Identities {
+		nodes[i.ID] = true
+	}
 	root, err := filepath.Abs(evidenceRoot)
-	if err != nil { return fmt.Errorf("resolve evidence root: %w", err) }
+	if err != nil {
+		return fmt.Errorf("resolve evidence root: %w", err)
+	}
 	for n, a := range bundle.Assertions {
-		if !nodes[a.From] || !nodes[a.To] || a.From == a.To { return fmt.Errorf("assertion %d references an unknown or identical endpoint", n) }
-		if a.Confidence < 1 || a.Confidence > 100 { return fmt.Errorf("assertion %d confidence must be 1..100", n) }
-		if strings.TrimSpace(a.Kind)=="" || strings.TrimSpace(a.Source)=="" || strings.TrimSpace(a.Method)=="" || a.ObservedAt.IsZero() { return fmt.Errorf("assertion %d requires kind, source, validation_method and observed_at", n) }
-		if len(a.Notes)>2000 || len(a.Reviewer)>200 || len(a.Source)>500 { return fmt.Errorf("assertion %d contains oversized metadata", n) }
+		if !nodes[a.From] || !nodes[a.To] || a.From == a.To {
+			return fmt.Errorf("assertion %d references an unknown or identical endpoint", n)
+		}
+		if a.Confidence < 1 || a.Confidence > 100 {
+			return fmt.Errorf("assertion %d confidence must be 1..100", n)
+		}
+		if strings.TrimSpace(a.Kind) == "" || strings.TrimSpace(a.Source) == "" || strings.TrimSpace(a.Method) == "" || a.ObservedAt.IsZero() {
+			return fmt.Errorf("assertion %d requires kind, source, validation_method and observed_at", n)
+		}
 		pathEligible := false
 		switch a.Classification {
 		case "access":
-			allowed, ok := accessEvidence[a.Kind]
-			if !ok || !allowed[a.EvidenceKind] { return fmt.Errorf("assertion %d uses an unsupported access kind/evidence-kind combination", n) }
-			if a.Status!="confirmed" || strings.TrimSpace(a.Reviewer)=="" { return fmt.Errorf("access assertion %d must be confirmed and identify a reviewer", n) }
-			pathEligible=true
+			evidenceKind, ok := accessEvidence[a.Kind]
+			if !ok || (a.EvidenceKind != evidenceKind && a.EvidenceKind != "access-validation") {
+				return fmt.Errorf("assertion %d uses an unsupported access kind/evidence-kind combination", n)
+			}
+			if a.Status != "confirmed" || strings.TrimSpace(a.Reviewer) == "" {
+				return fmt.Errorf("access assertion %d must be confirmed and identify a reviewer", n)
+			}
+			pathEligible = true
 		case "correlation":
-			if !correlationKinds[a.Kind] || (a.Status!="observed" && a.Status!="reviewed") { return fmt.Errorf("assertion %d must use a supported correlation kind and observed/reviewed status", n) }
-			if a.EvidenceKind!="correlation-observation" { return fmt.Errorf("correlation assertion %d requires evidence_kind correlation-observation", n) }
+			if !correlationKinds[a.Kind] || (a.Status != "observed" && a.Status != "reviewed") || a.EvidenceKind != "correlation-observation" {
+				return fmt.Errorf("assertion %d is not a valid correlation-only assertion", n)
+			}
 		default:
 			return fmt.Errorf("assertion %d classification must be access or correlation", n)
 		}
-		hash, err := verifyArtifact(root,a.Artifact,a.SHA256)
-		if err != nil { return fmt.Errorf("assertion %d artifact: %w",n,err) }
-		edgeKey:=a.From+"|"+a.To+"|"+a.Kind
-		if edgeIDs[edgeKey] { return fmt.Errorf("assertion %d duplicates an existing relationship",n) }
-		evidenceID:="ev/assertion/"+digest(strings.Join([]string{a.From,a.To,a.Kind,a.Classification,a.Source,a.ObservedAt.UTC().Format(time.RFC3339Nano),hash},"|"))
-		if evidenceIDs[evidenceID] { return fmt.Errorf("assertion %d duplicates existing evidence",n) }
-		attrs:=map[string]string{"artifact":filepath.ToSlash(a.Artifact),"artifact_sha256":hash,"validation_status":a.Status,"validation_method":a.Method,"classification":a.Classification}
-		if a.Reviewer!="" { attrs["reviewer"]=a.Reviewer }
-		doc.Evidence=append(doc.Evidence,model.Evidence{ID:evidenceID,Kind:a.EvidenceKind,Source:a.Source,ObservedAt:a.ObservedAt.UTC(),Collector:"operator-verified-evidence-import",Subject:a.From+" -> "+a.To,Attributes:attrs})
-		doc.Relationships=append(doc.Relationships,model.Relationship{From:a.From,To:a.To,Kind:a.Kind,Confidence:a.Confidence,Evidence:[]string{evidenceID},Notes:a.Notes,Structural:a.Classification=="correlation",PathEligible:pathEligible})
-		evidenceIDs[evidenceID]=true
-		edgeIDs[edgeKey]=true
+		hash, err := verifyArtifact(root, a.Artifact, a.SHA256)
+		if err != nil {
+			return fmt.Errorf("assertion %d artifact: %w", n, err)
+		}
+		for _, edge := range doc.Relationships {
+			if edge.From == a.From && edge.To == a.To && edge.Kind == a.Kind {
+				return fmt.Errorf("assertion %d duplicates an existing relationship", n)
+			}
+		}
+		evidenceID := "ev/assertion/" + digest(a.From+"|"+a.To+"|"+a.Kind+"|"+a.Source+"|"+a.ObservedAt.UTC().Format(time.RFC3339Nano)+"|"+hash)
+		for _, evidence := range doc.Evidence {
+			if evidence.ID == evidenceID {
+				return fmt.Errorf("assertion %d duplicates existing evidence", n)
+			}
+		}
+		attrs := map[string]string{"artifact": filepath.ToSlash(a.Artifact), "artifact_sha256": hash, "validation_status": a.Status, "validation_method": a.Method, "classification": a.Classification}
+		if a.Reviewer != "" {
+			attrs["reviewer"] = a.Reviewer
+		}
+		doc.Evidence = append(doc.Evidence, model.Evidence{ID: evidenceID, Kind: a.EvidenceKind, Source: a.Source, ObservedAt: a.ObservedAt.UTC(), Collector: "operator-verified-evidence-import", Subject: a.From + " -> " + a.To, Attributes: attrs})
+		doc.Relationships = append(doc.Relationships, model.Relationship{From: a.From, To: a.To, Kind: a.Kind, Confidence: a.Confidence, Evidence: []string{evidenceID}, Notes: a.Notes, Structural: a.Classification == "correlation", PathEligible: pathEligible})
 	}
-	sort.Slice(doc.Evidence,func(i,j int)bool{return doc.Evidence[i].ID<doc.Evidence[j].ID})
-	sort.Slice(doc.Relationships,func(i,j int)bool{
-		if doc.Relationships[i].From!=doc.Relationships[j].From{return doc.Relationships[i].From<doc.Relationships[j].From}
-		if doc.Relationships[i].To!=doc.Relationships[j].To{return doc.Relationships[i].To<doc.Relationships[j].To}
-		return doc.Relationships[i].Kind<doc.Relationships[j].Kind
-	})
-	if !strings.Contains(doc.Collection.Collector,"evidence-assertions") {
-		if doc.Collection.Collector=="" { doc.Collection.Collector="evidence-assertions" } else { doc.Collection.Collector+="+evidence-assertions" }
+	if !strings.Contains(doc.Collection.Collector, "evidence-assertions") {
+		if doc.Collection.Collector == "" {
+			doc.Collection.Collector = "evidence-assertions"
+		} else {
+			doc.Collection.Collector += "+evidence-assertions"
+		}
 	}
-	doc.Collection.Limitations=append(doc.Collection.Limitations,"Imported access transitions are analyst attestations backed by hash-verified artifacts; PathFinder verifies file integrity and metadata, not the truth or sufficiency of artifact contents.","Reviewers must independently validate authorization, evidence relevance, freshness, and operational applicability.")
+	doc.Collection.Limitations = append(doc.Collection.Limitations, "Imported access transitions are analyst attestations backed by hash-verified artifacts; PathFinder verifies file integrity and metadata, not the truth or sufficiency of artifact contents.", "Reviewers must independently validate authorization, evidence relevance, freshness, and operational applicability.")
 	return nil
 }
 
-func verifyArtifact(root,relative,expected string)(string,error){
-	if strings.TrimSpace(relative)=="" || filepath.IsAbs(relative) || filepath.Clean(relative)!=relative { return "",fmt.Errorf("artifact must be a clean relative path inside --evidence-dir") }
-	if len(expected)!=64 { return "",fmt.Errorf("sha256 must contain 64 hexadecimal characters") }
-	if _,err:=hex.DecodeString(expected);err!=nil{return "",fmt.Errorf("invalid sha256")}
-	full:=filepath.Join(root,relative)
-	rel,err:=filepath.Rel(root,full)
-	if err!=nil || rel==".." || strings.HasPrefix(rel,".."+string(os.PathSeparator)){return "",fmt.Errorf("artifact path escapes evidence directory")}
-	info,err:=os.Lstat(full)
-	if err!=nil{return "",fmt.Errorf("cannot access artifact: %w",err)}
-	if info.Mode()&os.ModeSymlink!=0 || !info.Mode().IsRegular() || info.Size()>10<<20{return "",fmt.Errorf("artifact must be a regular non-symlink file no larger than 10 MiB")}
-	f,err:=os.Open(full);if err!=nil{return "",err};defer f.Close()
-	h:=sha256.New();if _,err:=io.Copy(h,f);err!=nil{return "",fmt.Errorf("hash artifact: %w",err)}
-	actual:=hex.EncodeToString(h.Sum(nil));if !strings.EqualFold(actual,expected){return "",fmt.Errorf("sha256 mismatch (actual %s)",actual)}
-	return actual,nil
+func verifyArtifact(root, relative, expected string) (string, error) {
+	if strings.TrimSpace(relative) == "" || filepath.IsAbs(relative) || filepath.Clean(relative) != relative {
+		return "", fmt.Errorf("artifact must be a clean relative path inside --evidence-dir")
+	}
+	if len(expected) != 64 {
+		return "", fmt.Errorf("sha256 must contain 64 hexadecimal characters")
+	}
+	if _, err := hex.DecodeString(expected); err != nil {
+		return "", fmt.Errorf("invalid sha256")
+	}
+	full := filepath.Join(root, relative)
+	rel, err := filepath.Rel(root, full)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return "", fmt.Errorf("artifact path escapes evidence directory")
+	}
+	info, err := os.Lstat(full)
+	if err != nil {
+		return "", fmt.Errorf("cannot access artifact: %w", err)
+	}
+	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || info.Size() > 10<<20 {
+		return "", fmt.Errorf("artifact must be a regular non-symlink file no larger than 10 MiB")
+	}
+	file, err := os.Open(full)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+	hash := sha256.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", fmt.Errorf("hash artifact: %w", err)
+	}
+	actual := hex.EncodeToString(hash.Sum(nil))
+	if !strings.EqualFold(actual, expected) {
+		return "", fmt.Errorf("sha256 mismatch (actual %s)", actual)
+	}
+	return actual, nil
 }
-func digest(value string)string{sum:=sha256.Sum256([]byte(value));return hex.EncodeToString(sum[:])}
+
+func digest(value string) string {
+	sum := sha256.Sum256([]byte(value))
+	return hex.EncodeToString(sum[:])
+}
