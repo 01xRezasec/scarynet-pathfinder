@@ -103,7 +103,6 @@ func runInventoryAssets(args []string) {
 	}
 }
 
-
 func runPassiveDiscover(args []string) {
 	fs := flag.NewFlagSet("passive-discover", flag.ExitOnError)
 	inPath := fs.String("input", "", "Text file with domain or URL seeds")
@@ -127,7 +126,9 @@ func runPassiveDiscover(args []string) {
 	fatalIf(err)
 	domains := make([]string, 0, len(normalized.Seeds))
 	for _, item := range normalized.Seeds {
-		if !item.InScope { continue }
+		if !item.InScope {
+			continue
+		}
 		switch item.Kind {
 		case "domain":
 			domains = append(domains, item.Normalized)
