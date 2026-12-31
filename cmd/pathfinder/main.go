@@ -1,15 +1,20 @@
 package main
 
 import (
-	"context"\n\t"encoding/json"
+	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"os"
-	"path/filepath"\n\t"net/url"\n\t"strings"\n\t"time"
+	"path/filepath"
+	"net/url"
+	"strings"
+	"time"
 
 	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
-	"github.com/01xRezasec/scarynet-pathfinder/internal/input"\n\t"github.com/01xRezasec/scarynet-pathfinder/internal/passive"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/passive"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 	seedpkg "github.com/01xRezasec/scarynet-pathfinder/internal/seed"
 )
@@ -216,7 +221,8 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
 	fmt.Fprintln(os.Stderr, "  pathfinder version")
 	fmt.Fprintln(os.Stderr, "  pathfinder discover [--output inventory.json]")
-	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")\n\tfmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
