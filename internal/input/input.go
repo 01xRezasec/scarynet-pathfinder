@@ -61,6 +61,14 @@ func Validate(d model.Document) error {
 		ids[identity.ID] = true
 	}
 
+	evidenceIDs := make(map[string]bool, len(d.Evidence))
+	for _, evidence := range d.Evidence {
+		if strings.TrimSpace(evidence.ID) == "" || evidenceIDs[evidence.ID] {
+			return fmt.Errorf("evidence records require unique non-empty IDs")
+		}
+		evidenceIDs[evidence.ID] = true
+	}
+
 	edgeKeys := make(map[string]bool, len(d.Relationships))
 	for _, r := range d.Relationships {
 		if !ids[r.From] || !ids[r.To] {
@@ -81,6 +89,9 @@ func Validate(d model.Document) error {
 		for _, ref := range r.Evidence {
 			if strings.TrimSpace(ref) == "" {
 				return fmt.Errorf("relationship %q -> %q contains an empty evidence reference", r.From, r.To)
+			}
+			if len(evidenceIDs) > 0 && !evidenceIDs[ref] {
+				return fmt.Errorf("relationship %q -> %q references unknown evidence %q", r.From, r.To, ref)
 			}
 		}
 		key := r.From + "\x00" + r.To + "\x00" + r.Kind
