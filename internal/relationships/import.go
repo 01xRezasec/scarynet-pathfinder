@@ -169,6 +169,11 @@ func verifyArtifact(root, relative, expected string) (string, error) {
 	if _, err := hex.DecodeString(expected); err != nil {
 		return "", fmt.Errorf("invalid sha256")
 	}
+	candidate := filepath.Join(root, relative)
+	rel, err := filepath.Rel(root, candidate)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return "", fmt.Errorf("artifact path escapes evidence directory")
+	}
 	full := root
 	parts := strings.Split(relative, string(os.PathSeparator))
 	for index, part := range parts {

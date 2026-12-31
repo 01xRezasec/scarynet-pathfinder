@@ -99,3 +99,11 @@ func TestApplyRejectsUnconfirmedAccess(t *testing.T) {
 		t.Fatal("expected unconfirmed access assertion to fail")
 	}
 }
+
+func TestVerifyArtifactRejectsPathTraversal(t *testing.T) {
+	root := t.TempDir()
+	_, err := verifyArtifact(root, "../outside.txt", strings.Repeat("0", 64))
+	if err == nil || !strings.Contains(err.Error(), "escapes evidence directory") {
+		t.Fatalf("expected path traversal to be rejected, got %v", err)
+	}
+}
