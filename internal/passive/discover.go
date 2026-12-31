@@ -29,8 +29,9 @@ type Asset struct {
 }
 
 type Result struct {
-	SchemaVersion string    `json:"schema_version"`
-	Collector     string    `json:"collector"`
+	SchemaVersion  string    `json:"schema_version"`
+	Collector      string    `json:"collector"`
+	ApprovedDomains []string `json:"approved_domains"`
 	StartedAt     time.Time `json:"started_at"`
 	CompletedAt   time.Time `json:"completed_at"`
 	Assets        []Asset   `json:"assets"`
@@ -58,7 +59,7 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 		return Result{}, fmt.Errorf("at least one explicitly approved domain is required")
 	}
 	started := time.Now().UTC()
-	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", StartedAt: started, Assets: []Asset{}, Warnings: []string{}}
+	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", StartedAt: started, ApprovedDomains: []string{}, Assets: []Asset{}, Warnings: []string{}}
 	seenDomains := map[string]bool{}
 	seenAssets := map[string]bool{}
 	for _, raw := range domains {
@@ -70,6 +71,7 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 			continue
 		}
 		seenDomains[domain] = true
+		result.ApprovedDomains = append(result.ApprovedDomains, domain)
 		u, err := url.Parse(endpoint)
 		if err != nil {
 			return Result{}, fmt.Errorf("invalid CT endpoint: %w", err)
@@ -123,6 +125,9 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 			if len(names) >= maxNamesPerDomain {
 				break
 			}
+		}
+		if len(names) >= maxNamesPerDomain {
+			result.Warnings = append(result.Warnings, fmt.Sprintf("%s: CT name limit reached (%d); inventory may be incomplete", domain, maxNamesPerDomain))
 		}
 		ordered := make([]string, 0, len(names))
 		for name := range names {

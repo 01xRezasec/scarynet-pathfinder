@@ -23,7 +23,7 @@ pathfinder import-passive --input passive-inventory.json --entry-point hostname/
 pathfinder analyze --input engagement.json --format html --output report.html
 ```
 
-The imported graph preserves source, timestamp, collector, confidence, and evidence references. Hostname-to-IP DNS edges are structural and excluded from attack-path traversal. Passive CT/DNS data alone therefore cannot produce an attack path. A path requires separately collected, evidence-backed access or control relationships explicitly marked path-eligible.
+The passive inventory records its exact approved domain list. Graph import rejects hostnames outside that recorded scope, and the imported graph preserves source, timestamp, collector, confidence, and evidence references. The inventory also warns when the collector reaches its per-domain name cap so a partial result is not mistaken for complete coverage. Hostname-to-IP DNS edges are structural and excluded from attack-path traversal. Passive CT/DNS data alone therefore cannot produce an attack path. A path requires separately collected, evidence-backed access or control relationships explicitly marked path-eligible.
 
 ## Scope and limitations
 

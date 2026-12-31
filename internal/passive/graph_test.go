@@ -9,7 +9,7 @@ import (
 
 func TestBuildGraphKeepsDNSLinksStructural(t *testing.T) {
 	observed := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
-	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed, Assets: []Asset{
+	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed, ApprovedDomains: []string{"example.com"}, Assets: []Asset{
 		{Hostname: "example.com", Source: "CT", ObservedAt: observed, Confidence: 85, Disposition: "observed-in-approved-domain"},
 		{Hostname: "api.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95, Disposition: "observed-in-approved-domain"},
 	}}
@@ -31,7 +31,7 @@ func TestBuildGraphKeepsDNSLinksStructural(t *testing.T) {
 }
 
 func TestBuildGraphRejectsUnknownSelectionsAndInvalidAddresses(t *testing.T) {
-	result := Result{SchemaVersion: "1", Collector: "test", Assets: []Asset{{Hostname: "example.com", Confidence: 90}}}
+	result := Result{SchemaVersion: "1", Collector: "test", ApprovedDomains: []string{"example.com"}, Assets: []Asset{{Hostname: "example.com", Confidence: 90}}}
 	if _, err := BuildGraph(result, "test", "hostname/missing.example", "hostname/example.com"); err == nil {
 		t.Fatal("expected unknown entry point to fail")
 	}
@@ -67,5 +67,17 @@ func TestBuildGraphKeepsDNSEvidenceSpecificToEachHostname(t *testing.T) {
 	}
 	if !seenSubjects["one.example.com"] || !seenSubjects["two.example.com"] {
 		t.Fatalf("DNS relationship evidence must identify each hostname, got %#v", seenSubjects)
+	}
+}
+
+func TestBuildGraphRejectsHostnameOutsideApprovedDomains(t *testing.T) {
+	result := Result{
+		SchemaVersion:  "1",
+		Collector:      "public-ct+dns",
+		ApprovedDomains: []string{"example.com"},
+		Assets: []Asset{{Hostname: "not-example.net", Confidence: 90}},
+	}
+	if _, err := BuildGraph(result, "test", "hostname/not-example.net", "hostname/not-example.net"); err == nil {
+		t.Fatal("expected out-of-scope hostname to be rejected")
 	}
 }

@@ -29,6 +29,9 @@ func TestDiscoverRestrictsCTNamesToApprovedDomain(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if len(result.ApprovedDomains) != 1 || result.ApprovedDomains[0] != "example.com" {
+		t.Fatalf("approved scope was not preserved: %#v", result.ApprovedDomains)
+	}
 	if len(result.Assets) != 3 {
 		t.Fatalf("expected root and two in-scope names, got %d: %#v", len(result.Assets), result.Assets)
 	}

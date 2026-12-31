@@ -11,7 +11,7 @@ import (
 )
 
 func BuildGraph(result Result, engagement, entryPoint, objective string) (model.Document, error) {
-	if result.SchemaVersion != "1" || strings.TrimSpace(result.Collector) == "" || len(result.Assets) == 0 {
+	if result.SchemaVersion != "1" || strings.TrimSpace(result.Collector) == "" || len(result.Assets) == 0 || len(result.ApprovedDomains) == 0 {
 		return model.Document{}, fmt.Errorf("unsupported or incomplete passive inventory")
 	}
 	if strings.TrimSpace(engagement) == "" || strings.TrimSpace(entryPoint) == "" || strings.TrimSpace(objective) == "" {
@@ -24,7 +24,7 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 			"Hostname ownership and hosting-provider responsibility remain unverified.",
 			"DNS resolution edges are structural and excluded from attack-path traversal.",
 		}},
-		Engagement:    model.Engagement{Name: engagement, Scope: "Explicitly approved domains; passive public CT and DNS observations"},
+		Engagement:    model.Engagement{Name: engagement, Scope: "Approved domains: " + strings.Join(result.ApprovedDomains, ", ") + "; passive public CT and DNS observations"},
 		Assets:        []model.Asset{},
 		Identities:    []model.Identity{},
 		Evidence:      []model.Evidence{},
@@ -41,6 +41,9 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 		}
 		if observed.Confidence < 1 || observed.Confidence > 100 {
 			return model.Document{}, fmt.Errorf("hostname %q has invalid confidence", host)
+		}
+		if !withinApprovedDomain(host, result.ApprovedDomains) {
+			return model.Document{}, fmt.Errorf("observed hostname %q is outside the inventory's approved domains", host)
 		}
 		hostID := "hostname/" + host
 		hostEvidence := "ev/" + stableID(hostID)
@@ -166,4 +169,14 @@ func ipAssetID(addr netip.Addr) string {
 
 func stableID(value string) string {
 	return hex.EncodeToString([]byte(strings.ToLower(strings.TrimSpace(value))))
+}
+
+func withinApprovedDomain(host string, domains []string) bool {
+	for _, raw := range domains {
+		domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(raw)), ".")
+		if validHostname(domain) && (host == domain || strings.HasSuffix(host, "."+domain)) {
+			return true
+		}
+	}
+	return false
 }
