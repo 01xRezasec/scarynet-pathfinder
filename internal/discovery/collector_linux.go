@@ -49,7 +49,7 @@ func collect() (Inventory, error) {
 		item := Interface{
 			Name:      iface.Name,
 			MAC:       iface.HardwareAddr.String(),
-			Flags:     strings.Fields(iface.Flags.String()),
+			Flags:     strings.Split(iface.Flags.String(), "|"),
 			Addresses: []string{},
 		}
 		addrs, addrErr := iface.Addrs()
