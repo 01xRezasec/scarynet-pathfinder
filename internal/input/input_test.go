@@ -34,8 +34,8 @@ func TestLoadRejectsUnknownFields(t *testing.T) {
 func TestValidateRejectsDuplicateRelationship(t *testing.T) {
 	doc := validDocument()
 	doc.Relationships = []model.Relationship{
-		{From: "a", To: "b", Kind: "access", Confidence: 90, Evidence: []string{"EV-1"}},
-		{From: "a", To: "b", Kind: "access", Confidence: 80, Evidence: []string{"EV-2"}},
+		{From: "a", To: "b", Kind: "access", PathEligible: true, Confidence: 90, Evidence: []string{"EV-1"}},
+		{From: "a", To: "b", Kind: "access", PathEligible: true, Confidence: 80, Evidence: []string{"EV-2"}},
 	}
 	if err := Validate(doc); err == nil || !strings.Contains(err.Error(), "duplicate relationship") {
 		t.Fatalf("expected duplicate relationship error, got %v", err)
@@ -50,10 +50,19 @@ func TestValidateRejectsDuplicateEntryPoint(t *testing.T) {
 	}
 }
 
+func TestValidateRejectsStructuralPathEligibleRelationship(t *testing.T) {
+	doc := validDocument()
+	doc.Relationships[0].Structural = true
+	doc.Relationships[0].PathEligible = true
+	if err := Validate(doc); err == nil || !strings.Contains(err.Error(), "both structural and path-eligible") {
+		t.Fatalf("expected conflicting relationship classification error, got %v", err)
+	}
+}
+
 func TestValidateRejectsEmptyEvidenceReference(t *testing.T) {
 	doc := validDocument()
 	doc.Relationships = []model.Relationship{
-		{From: "a", To: "b", Kind: "access", Confidence: 90, Evidence: []string{" "}},
+		{From: "a", To: "b", Kind: "access", PathEligible: true, Confidence: 90, Evidence: []string{" "}},
 	}
 	if err := Validate(doc); err == nil || !strings.Contains(err.Error(), "empty evidence") {
 		t.Fatalf("expected empty evidence error, got %v", err)
@@ -68,7 +77,7 @@ func validDocument() model.Document {
 			{ID: "b", Name: "B", Criticality: 5},
 		},
 		Relationships: []model.Relationship{
-			{From: "a", To: "b", Kind: "access", Confidence: 90, Evidence: []string{"EV-1"}},
+			{From: "a", To: "b", Kind: "access", PathEligible: true, Confidence: 90, Evidence: []string{"EV-1"}},
 		},
 		EntryPoints: []string{"a"},
 		Objectives:  []string{"b"},
