@@ -27,6 +27,12 @@ PathFinder does not scan networks, exploit vulnerabilities, collect credentials,
 
 ## Quick start
 
+Check the installed build:
+
+```sh
+pathfinder version
+```
+
 ```sh
 go test ./...
 go run ./cmd/pathfinder analyze --input examples/engagement.json --format text
