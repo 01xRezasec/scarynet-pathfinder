@@ -10,7 +10,6 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
-	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 )
 
@@ -27,6 +26,8 @@ func main() {
 		runDiscover(os.Args[2:])
 	case "import-inventory":
 		runImportInventory(os.Args[2:])
+	case "inventory-assets":
+		runInventoryAssets(os.Args[2:])
 	case "analyze":
 		runAnalyze(os.Args[2:])
 	default:
@@ -44,6 +45,26 @@ func runDiscover(args []string) {
 	data, err := json.MarshalIndent(inventory, "", "  ")
 	fatalIf(err)
 	writeOutput(*outPath, append(data, '\n'))
+}
+
+func runInventoryAssets(args []string) {
+	fs := flag.NewFlagSet("inventory-assets", flag.ExitOnError)
+	inPath := fs.String("input", "", "Path to discovery inventory JSON")
+	_ = fs.Parse(args)
+	if *inPath == "" {
+		fmt.Fprintln(os.Stderr, "error: --input is required")
+		os.Exit(2)
+	}
+	raw, err := os.ReadFile(*inPath)
+	fatalIf(err)
+	var inventory discovery.Inventory
+	fatalIf(json.Unmarshal(raw, &inventory))
+	if inventory.SchemaVersion != "1" || inventory.Hostname == "" {
+		fatalIf(fmt.Errorf("unsupported or incomplete inventory document"))
+	}
+	for _, id := range discovery.AssetIDs(inventory) {
+		fmt.Println(id)
+	}
 }
 
 func runImportInventory(args []string) {
@@ -118,6 +139,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
 	fmt.Fprintln(os.Stderr, "  pathfinder version")
 	fmt.Fprintln(os.Stderr, "  pathfinder discover [--output inventory.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
 }
@@ -126,4 +148,3 @@ func fatalIf(err error) {
 	if err != nil { fmt.Fprintln(os.Stderr, "error:", err); os.Exit(1) }
 }
 
-var _ model.Document
