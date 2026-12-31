@@ -8,7 +8,7 @@ Create an evidence directory containing sanitized source artifacts such as ident
 
 Create an assertion bundle:
 
-\`\`\`json
+```json
 {
   "schema_version": "1",
   "assertions": [
@@ -30,7 +30,7 @@ Create an assertion bundle:
     }
   ]
 }
-\`\`\`
+```
 
 Compute the artifact digest and import into an existing graph:
 
@@ -40,10 +40,10 @@ sha256sum evidence/idp-audit.json
 
 Copy the 64-character digest into the assertion record. Then run:
 
-\`\`\`sh
+```sh
 pathfinder import-relationships --input engagement.json --assertions assertions.json --evidence-dir ./evidence --output enriched-engagement.json
 pathfinder analyze --input enriched-engagement.json --format html --output attack-path-report.html
-\`\`\`
+```
 
 The importer verifies the artifact SHA-256 digest, requires a supported relationship/evidence-kind pairing, confirmation status, reviewer, source, validation method, and observation timestamp. It stores only artifact path and digest metadata; artifact contents are not copied into the graph. Paths must remain inside the evidence directory and point to regular non-symlink files no larger than 10 MiB. The assertion bundle is strict JSON and limited to 1 MiB.
 
@@ -51,23 +51,23 @@ The importer verifies the artifact SHA-256 digest, requires a supported relation
 
 | Relationship kind | Accepted evidence kinds |
 |---|---|
-| \`authenticated-session\` | \`identity-provider-audit\`, \`access-validation\` |
-| \`application-role\` | \`application-authorization-export\`, \`access-validation\` |
-| \`service-execution-context\` | \`service-identity-audit\`, \`access-validation\` |
-| \`database-connectivity\` | \`database-grant-export\`, \`access-validation\` |
-| \`cloud-role-assumption\` | \`cloud-iam-policy-export\`, \`access-validation\` |
-| \`directory-admin-right\` | \`directory-acl-export\`, \`access-validation\` |
-| \`remote-admin-access\` | \`remote-access-policy-export\`, \`access-validation\` |
-| \`network-policy-permits\` | \`network-policy-export\`, \`access-validation\` |
-| \`delegated-administration\` | \`delegation-audit\`, \`access-validation\` |
+| `authenticated-session` | `identity-provider-audit`, `access-validation` |
+| `application-role` | `application-authorization-export`, `access-validation` |
+| `service-execution-context` | `service-identity-audit`, `access-validation` |
+| `database-connectivity` | `database-grant-export`, `access-validation` |
+| `cloud-role-assumption` | `cloud-iam-policy-export`, `access-validation` |
+| `directory-admin-right` | `directory-acl-export`, `access-validation` |
+| `remote-admin-access` | `remote-access-policy-export`, `access-validation` |
+| `network-policy-permits` | `network-policy-export`, `access-validation` |
+| `delegated-administration` | `delegation-audit`, `access-validation` |
 
 Only confirmed assertions in this allowlist become path-eligible. This is an explicit analyst attestation backed by a hash-verified file. PathFinder verifies file integrity and metadata, not the truth, completeness, freshness, or operational applicability of the evidence. The assessor remains responsible for that judgment.
 
 ## Correlation-only assertions
 
-Classification \`correlation\` supports \`shared-address\`, \`within-network-prefix\`, \`service-reference\`, \`same-principal\`, \`shared-hosting\`, and \`cloud-resource-reference\`. These must use evidence kind \`correlation-observation\` and status \`observed\` or \`reviewed\`. They are always structural and never traversed.
+Classification `correlation` supports `shared-address`, `within-network-prefix`, `service-reference`, `same-principal`, `shared-hosting`, and `cloud-resource-reference`. These must use evidence kind `correlation-observation` and status `observed` or `reviewed`. They are always structural and never traversed.
 
-PathFinder also derives a \`shares-address\` structural relationship when two observed hostnames resolve to the same IP address. Both DNS evidence records are attached. Shared hosting is not proof of common ownership, trust, or access.
+PathFinder also derives a `shares-address` structural relationship when two observed hostnames resolve to the same IP address. Both DNS evidence records are attached. Shared hosting is not proof of common ownership, trust, or access.
 
 ## Evidence quality guidance
 

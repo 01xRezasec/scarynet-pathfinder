@@ -70,10 +70,10 @@ The collector uses RDAP for IP/CIDR context and public announced-prefix data for
 
 Correlate shared-address observations without treating them as access, then add reviewed access transitions from hash-verified evidence artifacts:
 
-\`\`\`sh
+```sh
 pathfinder import-relationships --input engagement.json --assertions assertions.json --evidence-dir ./evidence --output enriched-engagement.json
 pathfinder analyze --input enriched-engagement.json --format html --output attack-path-report.html
-\`\`\`
+```
 
 Only supported access/evidence combinations with confirmed status, reviewer, validation method, source, timestamp, and matching artifact SHA-256 become path-eligible. Correlation assertions remain structural. See [Evidence-backed relationship import](docs/RELATIONSHIP-EVIDENCE.md).
 
