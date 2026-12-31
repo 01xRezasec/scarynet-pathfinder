@@ -13,7 +13,7 @@ func TestBuildGraphPreservesProvenanceAndStructuralLinks(t *testing.T) {
 		Routes:     []Route{}, Listeners: []Listener{{Protocol: "tcp", Address: "0.0.0.0", Port: 443, State: "LISTEN"}},
 		Processes: []Process{{PID: 10, Name: "nginx"}},
 	}
-	objective := "listener/tcp/0.0.0.0/443"
+	objective := "listener/tcp/v4-00000000/443"
 	doc, err := BuildGraph(inv, objective)
 	if err != nil {
 		t.Fatal(err)
