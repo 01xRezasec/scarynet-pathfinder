@@ -32,17 +32,17 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 	}
 
 	graph := map[string]any{
-		"version": "1",
+		"version":    "1",
 		"engagement": map[string]any{"name": "CLI end-to-end validation", "scope": "Synthetic fixture only"},
 		"assets": []any{
 			map[string]any{"id": "entry", "name": "Remote Access Gateway", "type": "network-edge", "criticality": 3},
 			map[string]any{"id": "database", "name": "Customer Database", "type": "database", "criticality": 5},
 		},
-		"identities": []any{},
-		"evidence": []any{},
+		"identities":    []any{},
+		"evidence":      []any{},
 		"relationships": []any{},
-		"entry_points": []string{"entry"},
-		"objectives": []string{"database"},
+		"entry_points":  []string{"entry"},
+		"objectives":    []string{"database"},
 	}
 	graphBytes, err := json.Marshal(graph)
 	if err != nil {
@@ -60,8 +60,8 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 				"from": "entry", "to": "database", "kind": "authenticated-session",
 				"classification": "access", "confidence": 95, "status": "confirmed",
 				"validation_method": "Controlled synthetic test fixture",
-				"reviewer": "integration-test", "source": "Synthetic identity-provider audit",
-				"observed_at": "2027-01-01T00:00:00Z",
+				"reviewer":          "integration-test", "source": "Synthetic identity-provider audit",
+				"observed_at":   "2027-01-01T00:00:00Z",
 				"evidence_kind": "identity-provider-audit", "artifact": "access.json",
 				"sha256": digest(accessArtifact), "notes": "Synthetic end-to-end fixture.",
 			},
@@ -69,8 +69,8 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 				"from": "entry", "to": "database", "kind": "shared-address",
 				"classification": "correlation", "confidence": 100, "status": "observed",
 				"validation_method": "Synthetic shared-address observation review",
-				"reviewer": "integration-test", "source": "Synthetic correlation observation",
-				"observed_at": "2027-01-01T00:00:00Z",
+				"reviewer":          "integration-test", "source": "Synthetic correlation observation",
+				"observed_at":   "2027-01-01T00:00:00Z",
 				"evidence_kind": "correlation-observation", "artifact": "correlation.json",
 				"sha256": digest(correlationArtifact), "notes": "Must remain non-traversable.",
 			},
