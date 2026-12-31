@@ -10,6 +10,7 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 )
 
@@ -20,13 +21,12 @@ func main() {
 		fmt.Printf("ScaryNet PathFinder %s\n", version)
 		return
 	}
-	if len(os.Args) < 2 {
-		usage()
-		os.Exit(2)
-	}
+	if len(os.Args) < 2 { usage(); os.Exit(2) }
 	switch os.Args[1] {
 	case "discover":
 		runDiscover(os.Args[2:])
+	case "import-inventory":
+		runImportInventory(os.Args[2:])
 	case "analyze":
 		runAnalyze(os.Args[2:])
 	default:
@@ -39,18 +39,35 @@ func runDiscover(args []string) {
 	fs := flag.NewFlagSet("discover", flag.ExitOnError)
 	outPath := fs.String("output", "", "Inventory JSON output (stdout when omitted)")
 	_ = fs.Parse(args)
-
 	inventory, err := discovery.Collect()
 	fatalIf(err)
 	data, err := json.MarshalIndent(inventory, "", "  ")
 	fatalIf(err)
-	data = append(data, '\n')
-	if *outPath == "" {
-		_, err = os.Stdout.Write(data)
-	} else {
-		err = os.WriteFile(filepath.Clean(*outPath), data, 0600)
+	writeOutput(*outPath, append(data, '\n'))
+}
+
+func runImportInventory(args []string) {
+	fs := flag.NewFlagSet("import-inventory", flag.ExitOnError)
+	inPath := fs.String("input", "", "Path to discovery inventory JSON")
+	outPath := fs.String("output", "engagement.json", "Graph document output")
+	objective := fs.String("objective", "", "Objective asset ID from the normalized inventory")
+	_ = fs.Parse(args)
+	if *inPath == "" || *objective == "" {
+		fmt.Fprintln(os.Stderr, "error: --input and --objective are required")
+		os.Exit(2)
 	}
+	raw, err := os.ReadFile(*inPath)
 	fatalIf(err)
+	var inventory discovery.Inventory
+	fatalIf(json.Unmarshal(raw, &inventory))
+	if inventory.SchemaVersion != "1" || inventory.Hostname == "" || inventory.Collector == "" {
+		fatalIf(fmt.Errorf("unsupported or incomplete inventory document"))
+	}
+	doc, err := discovery.BuildGraph(inventory, *objective)
+	fatalIf(err)
+	data, err := json.MarshalIndent(doc, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\n'))
 }
 
 func runAnalyze(args []string) {
@@ -61,21 +78,18 @@ func runAnalyze(args []string) {
 	maxPaths := fs.Int("max-paths", 100, "Maximum candidate paths per objective (1-10000)")
 	maxDepth := fs.Int("max-depth", 12, "Maximum relationship transitions (1-64)")
 	_ = fs.Parse(args)
-
 	if *inPath == "" {
 		fmt.Fprintln(os.Stderr, "error: --input is required")
 		os.Exit(2)
 	}
 	if *maxPaths < 1 || *maxPaths > 10000 || *maxDepth < 1 || *maxDepth > 64 {
-		fmt.Fprintln(os.Stderr, "error: max-paths must be 1..10000 and max-depth 1..64")
+		fmt.Fprintln(os.Stderr, "error: max-paths must be 1..10000 and max-depth must be 1..64")
 		os.Exit(2)
 	}
-
 	doc, err := input.Load(*inPath)
 	fatalIf(err)
 	result, err := analyze.Run(doc, analyze.Options{MaxPaths: *maxPaths, MaxDepth: *maxDepth})
 	fatalIf(err)
-
 	var data []byte
 	switch *format {
 	case "json":
@@ -85,27 +99,31 @@ func runAnalyze(args []string) {
 	case "text":
 		data = []byte(report.Text(result))
 	default:
-		fmt.Fprintln(os.Stderr, "error: unsupported format; use text, json or html")
-		os.Exit(2)
+		fatalIf(fmt.Errorf("unsupported format %q; use text, json or html", *format))
 	}
 	fatalIf(err)
+	writeOutput(*outPath, data)
+}
 
-	if *outPath == "" {
-		_, err = os.Stdout.Write(data)
-	} else {
-		err = os.WriteFile(filepath.Clean(*outPath), data, 0600)
+func writeOutput(path string, data []byte) {
+	var err error
+	if path == "" { _, err = os.Stdout.Write(data) } else {
+		err = os.WriteFile(filepath.Clean(path), data, 0600)
 	}
 	fatalIf(err)
 }
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "ScaryNet PathFinder - Red Team Attack Path & Exposure Analyzer")
-	fmt.Fprintln(os.Stderr, "Usage: pathfinder version | discover [--output inventory.json] | analyze --input engagement.json [--format text|json|html] [--output file]")
+	fmt.Fprintln(os.Stderr, "Usage:")
+	fmt.Fprintln(os.Stderr, "  pathfinder version")
+	fmt.Fprintln(os.Stderr, "  pathfinder discover [--output inventory.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
 }
 
 func fatalIf(err error) {
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
-	}
+	if err != nil { fmt.Fprintln(os.Stderr, "error:", err); os.Exit(1) }
 }
+
+var _ model.Document
