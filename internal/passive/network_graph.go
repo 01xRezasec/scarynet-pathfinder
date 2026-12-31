@@ -310,8 +310,8 @@ func appendCIDRContainmentCorrelations(doc *model.Document, result NetworkResult
 			}
 			doc.Relationships = append(doc.Relationships, model.Relationship{
 				From: asset.ID, To: cidrID, Kind: "within-network-prefix", Confidence: 100,
-				Evidence: []string{observationID, scopeEvidenceID},
-				Notes: "The observed IP address falls within an explicitly approved CIDR. This is deterministic scope correlation, not proof of access or ownership.",
+				Evidence:   []string{observationID, scopeEvidenceID},
+				Notes:      "The observed IP address falls within an explicitly approved CIDR. This is deterministic scope correlation, not proof of access or ownership.",
 				Structural: true,
 			})
 			edges[key] = true
