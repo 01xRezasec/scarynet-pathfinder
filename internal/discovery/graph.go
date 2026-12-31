@@ -66,14 +66,14 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 	}
 
 	addAsset(hostID, inv.Hostname, "host", "host-metadata", map[string]string{
-		"platform": inv.Platform,
-		"kernel": inv.Kernel,
+		"platform":     inv.Platform,
+		"kernel":       inv.Kernel,
 		"architecture": inv.Architecture,
 	})
 	for _, iface := range inv.Interfaces {
 		ifID := "interface/" + stable(iface.Name)
 		addAsset(ifID, iface.Name, "network-interface", "network-interface", map[string]string{
-			"mac": iface.MAC,
+			"mac":   iface.MAC,
 			"flags": strings.Join(iface.Flags, ","),
 		})
 		addLink(hostID, ifID, "has-interface")
@@ -84,8 +84,8 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 			}
 			ipID := "ip/" + stable(ip.String())
 			addAsset(ipID, ip.String(), "ip-address", "interface-address", map[string]string{
-				"address": ip.String(),
-				"network": network.String(),
+				"address":   ip.String(),
+				"network":   network.String(),
 				"interface": iface.Name,
 			})
 			addLink(ifID, ipID, "assigned-address")
@@ -95,8 +95,8 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 		id := "route/" + strconv.Itoa(index) + "/" + stable(route.Destination)
 		addAsset(id, route.Destination, "network-route", "route-entry", map[string]string{
 			"destination": route.Destination,
-			"gateway": route.Gateway,
-			"interface": route.Interface,
+			"gateway":     route.Gateway,
+			"interface":   route.Interface,
 		})
 		addLink(hostID, id, "has-route")
 	}
@@ -105,16 +105,16 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 		name := fmt.Sprintf("%s %s:%d", strings.ToUpper(listener.Protocol), listener.Address, listener.Port)
 		addAsset(id, name, "listening-service", "socket-listener", map[string]string{
 			"protocol": listener.Protocol,
-			"address": listener.Address,
-			"port": strconv.Itoa(int(listener.Port)),
-			"state": listener.State,
+			"address":  listener.Address,
+			"port":     strconv.Itoa(int(listener.Port)),
+			"state":    listener.State,
 		})
 		addLink(hostID, id, "hosts-listener")
 	}
 	for _, process := range inv.Processes {
 		id := fmt.Sprintf("process/%d", process.PID)
 		addAsset(id, process.Name, "process", "process-metadata", map[string]string{
-			"pid": strconv.Itoa(process.PID),
+			"pid":  strconv.Itoa(process.PID),
 			"name": process.Name,
 		})
 		addLink(hostID, id, "runs-process")
