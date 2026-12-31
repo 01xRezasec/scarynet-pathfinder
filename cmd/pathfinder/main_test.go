@@ -68,6 +68,7 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 			map[string]any{
 				"from": "entry", "to": "database", "kind": "shared-address",
 				"classification": "correlation", "confidence": 100, "status": "observed",
+				"validation_method": "Synthetic shared-address observation review",
 				"reviewer": "integration-test", "source": "Synthetic correlation observation",
 				"observed_at": "2027-01-01T00:00:00Z",
 				"evidence_kind": "correlation-observation", "artifact": "correlation.json",
