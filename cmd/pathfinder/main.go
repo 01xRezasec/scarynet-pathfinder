@@ -16,6 +16,7 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/passive"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/relationships"
 	seedpkg "github.com/01xRezasec/scarynet-pathfinder/internal/seed"
 )
 
@@ -45,6 +46,8 @@ func main() {
 		runImportPassive(os.Args[2:])
 	case "inventory-assets":
 		runInventoryAssets(os.Args[2:])
+	case "import-relationships":
+		runImportRelationships(os.Args[2:])
 	case "analyze":
 		runAnalyze(os.Args[2:])
 	default:
@@ -241,6 +244,27 @@ func runImportPassive(args []string) {
 	writeOutput(*outPath, append(data, '\n'))
 }
 
+func runImportRelationships(args []string) {
+	fs := flag.NewFlagSet("import-relationships", flag.ExitOnError)
+	inPath := fs.String("input", "", "Existing engagement graph JSON")
+	assertionsPath := fs.String("assertions", "", "Reviewed relationship assertion bundle JSON")
+	evidenceDir := fs.String("evidence-dir", "", "Directory containing sanitized evidence artifacts")
+	outPath := fs.String("output", "enriched-engagement.json", "Enriched graph output")
+	_ = fs.Parse(args)
+	if *inPath == "" || *assertionsPath == "" || *evidenceDir == "" {
+		fatalIf(fmt.Errorf("--input, --assertions and --evidence-dir are required"))
+	}
+	doc, err := input.Load(*inPath)
+	fatalIf(err)
+	bundle, err := relationships.Load(*assertionsPath)
+	fatalIf(err)
+	fatalIf(relationships.Apply(&doc, bundle, *evidenceDir))
+	fatalIf(input.Validate(doc))
+	data, err := json.MarshalIndent(doc, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\n'))
+}
+
 func runAnalyze(args []string) {
 	fs := flag.NewFlagSet("analyze", flag.ExitOnError)
 	inPath := fs.String("input", "", "Path to engagement JSON")
@@ -296,6 +320,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-passive --input passive-inventory.json --entry-point hostname/example.com --objective ip/v4-c000020a [--network network-inventory.json] [--output engagement.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder import-relationships --input engagement.json --assertions assertions.json --evidence-dir ./evidence [--output enriched.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
 }
 

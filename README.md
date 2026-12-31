@@ -66,7 +66,18 @@ pathfinder network-discover --input network-seeds.txt --scope scope.json --outpu
 ```
 
 The collector uses RDAP for IP/CIDR context and public announced-prefix data for approved ASNs. It never enumerates CIDR hosts or probes discovered networks. ASN-announced prefixes remain correlated candidates requiring separate ownership and scope review; they are not automatically authorized targets. Details: [Passive network discovery](docs/SEED-DISCOVERY.md). You can merge domain and network observations into one graph with `import-passive --network network-inventory.json`; ASN-announced prefixes remain external, structural review candidates and are never treated as authorized targets.
-\n## Quick start
+\n### Evidence-backed relationship import
+
+Correlate shared-address observations without treating them as access, then add reviewed access transitions from hash-verified evidence artifacts:
+
+\`\`\`sh
+pathfinder import-relationships --input engagement.json --assertions assertions.json --evidence-dir ./evidence --output enriched-engagement.json
+pathfinder analyze --input enriched-engagement.json --format html --output attack-path-report.html
+\`\`\`
+
+Only supported access/evidence combinations with confirmed status, reviewer, validation method, source, timestamp, and matching artifact SHA-256 become path-eligible. Correlation assertions remain structural. See [Evidence-backed relationship import](docs/RELATIONSHIP-EVIDENCE.md).
+
+## Quick start
 
 ```sh
 go test ./...
