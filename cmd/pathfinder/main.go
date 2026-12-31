@@ -119,7 +119,7 @@ func runAnalyze(args []string) {
 	case "json":
 		data, err = json.MarshalIndent(result, "", "  ")
 	case "html":
-		data, err = report.HTML(result)
+		data, err = report.HTML(doc, result)
 	case "text":
 		data = []byte(report.Text(result))
 	default:
