@@ -34,6 +34,7 @@ type Path struct {
 type Result struct {
 	Engagement    string
 	Paths         []Path
+	AlreadyReached []string
 	Unreachable   []string
 	NodeLabels    map[string]string
 	Nodes         int
@@ -84,9 +85,14 @@ func Run(d model.Document, o Options) (Result, error) {
 	for _, objective := range d.Objectives {
 		objectivePaths := 0
 		found := false
+		alreadyReached := false
 		overflow := false
 
 		for _, entry := range d.EntryPoints {
+			if entry == objective {
+				alreadyReached = true
+				continue
+			}
 			if overflow {
 				break
 			}
@@ -157,7 +163,10 @@ func Run(d model.Document, o Options) (Result, error) {
 			walk(entry, []string{entry}, nil)
 		}
 
-		if !found {
+		if alreadyReached {
+			result.AlreadyReached = append(result.AlreadyReached, objective)
+		}
+		if !found && !alreadyReached {
 			result.Unreachable = append(result.Unreachable, objective)
 		}
 	}
