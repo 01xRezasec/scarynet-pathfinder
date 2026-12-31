@@ -20,7 +20,10 @@ func main() {
 		fmt.Printf("ScaryNet PathFinder %s\n", version)
 		return
 	}
-	if len(os.Args) < 2 { usage(); os.Exit(2) }
+	if len(os.Args) < 2 {
+		usage()
+		os.Exit(2)
+	}
 	switch os.Args[1] {
 	case "discover":
 		runDiscover(os.Args[2:])
@@ -128,7 +131,9 @@ func runAnalyze(args []string) {
 
 func writeOutput(path string, data []byte) {
 	var err error
-	if path == "" { _, err = os.Stdout.Write(data) } else {
+	if path == "" {
+		_, err = os.Stdout.Write(data)
+	} else {
 		err = os.WriteFile(filepath.Clean(path), data, 0600)
 	}
 	fatalIf(err)
@@ -145,6 +150,9 @@ func usage() {
 }
 
 func fatalIf(err error) {
-	if err != nil { fmt.Fprintln(os.Stderr, "error:", err); os.Exit(1) }
+	if err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
 }
 
