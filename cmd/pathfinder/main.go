@@ -12,7 +12,13 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 )
 
+var version = "dev"
+
 func main() {
+	if len(os.Args) == 2 && (os.Args[1] == "version" || os.Args[1] == "--version") {
+		fmt.Printf("ScaryNet PathFinder %s\\n", version)
+		return
+	}
 	if len(os.Args) < 2 || os.Args[1] != "analyze" {
 		usage()
 		os.Exit(2)
@@ -64,7 +70,7 @@ func main() {
 
 func usage() {
 	fmt.Fprintln(os.Stderr, "ScaryNet PathFinder - Red Team Attack Path & Exposure Analyzer")
-	fmt.Fprintln(os.Stderr, "Usage: pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
+	fmt.Fprintln(os.Stderr, "Usage: pathfinder version | analyze --input engagement.json [--format text|json|html] [--output file]")
 }
 
 func fatalIf(err error) {
