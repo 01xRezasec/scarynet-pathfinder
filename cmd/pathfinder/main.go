@@ -11,6 +11,7 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
+	seedpkg "github.com/01xRezasec/scarynet-pathfinder/internal/seed"
 )
 
 var version = "dev"
@@ -27,6 +28,8 @@ func main() {
 	switch os.Args[1] {
 	case "discover":
 		runDiscover(os.Args[2:])
+	case "seed-normalize":
+		runSeedNormalize(os.Args[2:])
 	case "import-inventory":
 		runImportInventory(os.Args[2:])
 	case "inventory-assets":
@@ -37,6 +40,30 @@ func main() {
 		usage()
 		os.Exit(2)
 	}
+}
+
+func runSeedNormalize(args []string) {
+	fs := flag.NewFlagSet("seed-normalize", flag.ExitOnError)
+	inPath := fs.String("input", "", "Text file with one seed per line")
+	scopePath := fs.String("scope", "", "JSON file containing explicitly approved scope")
+	outPath := fs.String("output", "", "Normalized seed JSON output (stdout when omitted)")
+	_ = fs.Parse(args)
+	if *inPath == "" {
+		fatalIf(fmt.Errorf("--input is required"))
+	}
+	values, err := seedpkg.LoadLines(*inPath)
+	fatalIf(err)
+	scope := seedpkg.Scope{}
+	if *scopePath != "" {
+		raw, readErr := os.ReadFile(*scopePath)
+		fatalIf(readErr)
+		fatalIf(json.Unmarshal(raw, &scope))
+	}
+	doc, err := seedpkg.Normalize(values, scope)
+	fatalIf(err)
+	data, err := json.MarshalIndent(doc, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\\n'))
 }
 
 func runDiscover(args []string) {
@@ -144,6 +171,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "Usage:")
 	fmt.Fprintln(os.Stderr, "  pathfinder version")
 	fmt.Fprintln(os.Stderr, "  pathfinder discover [--output inventory.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
