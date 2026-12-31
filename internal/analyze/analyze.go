@@ -58,6 +58,11 @@ func Run(d model.Document, o Options) (Result, error) {
 
 	adj := make(map[string][]model.Relationship)
 	for _, relationship := range d.Relationships {
+		// Structural inventory links describe containment/observation, not an access transition.
+		// They remain in the graph but must never become candidate attack-path edges.
+		if relationship.Structural {
+			continue
+		}
 		adj[relationship.From] = append(adj[relationship.From], relationship)
 	}
 	for id := range adj {
