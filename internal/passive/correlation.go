@@ -48,8 +48,8 @@ func appendSharedAddressCorrelations(doc *model.Document) {
 				}
 				doc.Relationships = append(doc.Relationships, model.Relationship{
 					From: a.host, To: b.host, Kind: "shares-address", Confidence: confidence,
-					Evidence: []string{a.evidence, b.evidence},
-					Notes: "Both hostnames resolved to the same observed address. This may indicate shared hosting and does not establish common ownership or access.",
+					Evidence:   []string{a.evidence, b.evidence},
+					Notes:      "Both hostnames resolved to the same observed address. This may indicate shared hosting and does not establish common ownership or access.",
 					Structural: true,
 				})
 				existing[key] = true
