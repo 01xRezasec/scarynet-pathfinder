@@ -1,10 +1,10 @@
 package discovery
 
 import (
+	"encoding/hex"
 	"fmt"
 	"net"
 	"net/netip"
-	"encoding/hex"
 	"strconv"
 	"strings"
 
@@ -159,13 +159,21 @@ func stable(value string) string {
 // stableIP encodes canonical IP bytes to avoid ambiguous IPv6 identifiers.
 func stableIP(value string) string {
 	addr, err := netip.ParseAddr(value)
-	if err != nil { return stable(value) }
-	if addr.Is4() { b := addr.As4(); return "v4-" + hex.EncodeToString(b[:]) }
-	b := addr.As16(); return "v6-" + hex.EncodeToString(b[:])
+	if err != nil {
+		return stable(value)
+	}
+	if addr.Is4() {
+		b := addr.As4()
+		return "v4-" + hex.EncodeToString(b[:])
+	}
+	b := addr.As16()
+	return "v6-" + hex.EncodeToString(b[:])
 }
 
 func stableAddress(value string) string {
-	if addr, err := netip.ParseAddr(value); err == nil { return stableIP(addr.String()) }
+	if addr, err := netip.ParseAddr(value); err == nil {
+		return stableIP(addr.String())
+	}
 	return stable(value)
 }
 
