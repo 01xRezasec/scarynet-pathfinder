@@ -107,3 +107,24 @@ func TestVerifyArtifactRejectsPathTraversal(t *testing.T) {
 		t.Fatalf("expected path traversal to be rejected, got %v", err)
 	}
 }
+
+func TestApplyDoesNotPartiallyMutateOnFailure(t *testing.T) {
+	root := t.TempDir()
+	content := []byte("valid first artifact")
+	if err := os.WriteFile(filepath.Join(root, "audit.txt"), content, 0600); err != nil {
+		t.Fatal(err)
+	}
+	doc := fixture()
+	beforeEvidence := len(doc.Evidence)
+	beforeRelationships := len(doc.Relationships)
+	first := assertionBundle(content, "access", "confirmed", "authenticated-session", "identity-provider-audit").Assertions[0]
+	second := first
+	second.To = "missing-node"
+	bundle := Bundle{SchemaVersion: "1", Assertions: []Assertion{first, second}}
+	if err := Apply(&doc, bundle, root); err == nil {
+		t.Fatal("expected invalid second assertion to fail")
+	}
+	if len(doc.Evidence) != beforeEvidence || len(doc.Relationships) != beforeRelationships {
+		t.Fatalf("failed import partially mutated the graph: evidence=%d relationships=%d", len(doc.Evidence), len(doc.Relationships))
+	}
+}

@@ -87,6 +87,16 @@ func Apply(doc *model.Document, bundle Bundle, evidenceRoot string) error {
 	if doc == nil || bundle.SchemaVersion != "1" || len(bundle.Assertions) == 0 {
 		return fmt.Errorf("document and a non-empty version 1 assertion bundle are required")
 	}
+	original := doc
+	working := *doc
+	working.Assets = append([]model.Asset(nil), doc.Assets...)
+	working.Identities = append([]model.Identity(nil), doc.Identities...)
+	working.Evidence = append([]model.Evidence(nil), doc.Evidence...)
+	working.Relationships = append([]model.Relationship(nil), doc.Relationships...)
+	working.EntryPoints = append([]string(nil), doc.EntryPoints...)
+	working.Objectives = append([]string(nil), doc.Objectives...)
+	working.Collection.Limitations = append([]string(nil), doc.Collection.Limitations...)
+	doc = &working
 	nodes := map[string]bool{}
 	for _, a := range doc.Assets {
 		nodes[a.ID] = true
@@ -156,6 +166,7 @@ func Apply(doc *model.Document, bundle Bundle, evidenceRoot string) error {
 		}
 	}
 	doc.Collection.Limitations = append(doc.Collection.Limitations, "Imported access transitions are analyst attestations backed by hash-verified artifacts; PathFinder verifies file integrity and metadata, not the truth or sufficiency of artifact contents.", "Reviewers must independently validate authorization, evidence relevance, freshness, and operational applicability.")
+	*original = working
 	return nil
 }
 

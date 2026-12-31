@@ -32,7 +32,13 @@ Create an assertion bundle:
 }
 \`\`\`
 
-Import into an existing graph:
+Compute the artifact digest and import into an existing graph:
+
+```sh
+sha256sum evidence/idp-audit.json
+```
+
+Copy the 64-character digest into the assertion record. Then run:
 
 \`\`\`sh
 pathfinder import-relationships --input engagement.json --assertions assertions.json --evidence-dir ./evidence --output enriched-engagement.json
