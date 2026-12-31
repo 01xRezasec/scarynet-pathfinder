@@ -16,40 +16,40 @@ import (
 )
 
 const (
-	rdapEndpoint = "https://rdap.org/ip/"
+	rdapEndpoint       = "https://rdap.org/ip/"
 	maxNetworkResponse = 5 << 20
-	maxASNPrefixes = 1000
+	maxASNPrefixes     = 1000
 )
 
 var ripeStatEndpoint = "https://stat.ripe.net/data/announced-prefixes/data.json"
 
 type NetworkAsset struct {
-	Value string `json:"value"`
-	Kind string `json:"kind"`
-	Source string `json:"source"`
-	ObservedAt time.Time `json:"observed_at"`
-	Confidence int `json:"confidence"`
-	Disposition string `json:"disposition"`
-	Attributes map[string]string `json:"attributes,omitempty"`
+	Value       string            `json:"value"`
+	Kind        string            `json:"kind"`
+	Source      string            `json:"source"`
+	ObservedAt  time.Time         `json:"observed_at"`
+	Confidence  int               `json:"confidence"`
+	Disposition string            `json:"disposition"`
+	Attributes  map[string]string `json:"attributes,omitempty"`
 }
 
 type NetworkResult struct {
-	SchemaVersion string `json:"schema_version"`
-	Collector string `json:"collector"`
-	StartedAt time.Time `json:"started_at"`
-	CompletedAt time.Time `json:"completed_at"`
-	ApprovedSeeds []string `json:"approved_seeds"`
-	Assets []NetworkAsset `json:"assets"`
-	Warnings []string `json:"warnings,omitempty"`
+	SchemaVersion string         `json:"schema_version"`
+	Collector     string         `json:"collector"`
+	StartedAt     time.Time      `json:"started_at"`
+	CompletedAt   time.Time      `json:"completed_at"`
+	ApprovedSeeds []string       `json:"approved_seeds"`
+	Assets        []NetworkAsset `json:"assets"`
+	Warnings      []string       `json:"warnings,omitempty"`
 }
 
 type rdapResponse struct {
-	Name string `json:"name"`
-	Handle string `json:"handle"`
+	Name         string `json:"name"`
+	Handle       string `json:"handle"`
 	StartAddress string `json:"startAddress"`
-	EndAddress string `json:"endAddress"`
-	Country string `json:"country"`
-	Type string `json:"type"`
+	EndAddress   string `json:"endAddress"`
+	Country      string `json:"country"`
+	Type         string `json:"type"`
 }
 
 type ripeResponse struct {

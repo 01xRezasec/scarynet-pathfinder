@@ -181,7 +181,7 @@ func runNetworkDiscover(args []string) {
 	fatalIf(err)
 	data, err := json.MarshalIndent(result, "", "  ")
 	fatalIf(err)
-	writeOutput(*outPath, append(data, '\\n'))
+	writeOutput(*outPath, append(data, '\n'))
 }
 
 func runImportInventory(args []string) {
