@@ -101,12 +101,6 @@ ul{padding-left:20px}li{margin:6px 0}.foot{color:var(--muted);font-size:12px;mar
 		"plusOne": func(v int) int {
 			return v + 1
 		},
-		"or": func(a, b string) string {
-			if a != "" {
-				return a
-			}
-			return b
-		},
 	}
 	t, err := template.New("report").Funcs(funcs).Parse(page)
 	if err != nil {
