@@ -5,14 +5,21 @@ Think. Build. Secure.
 
 ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements. It models an environment as an evidence-backed graph and identifies plausible routes from defined entry points to designated objectives.
 
-## What it does
+## Capabilities
 
-- Ingests a documented JSON environment model (assets, identities, access relationships, entry points and objectives).
-- Builds directed attack-path graphs from explicit access and trust relationships.
-- Enumerates bounded candidate paths and explains each transition.
-- Scores paths transparently using reachability, relationship confidence and objective criticality.
-- Produces machine-readable JSON and standalone HTML reports.
-- Preserves source references and notes so findings can be reviewed and validated.
+- Model infrastructure assets and human/service identities as graph nodes.
+- Represent access, trust, and execution-context transitions as directed relationships.
+- Require evidence references for every relationship.
+- Enumerate bounded candidate paths from entry points to assessment objectives.
+- Explain each route with node labels, transition types, confidence, evidence references, and notes.
+- Prioritize paths using objective criticality and compounded relationship confidence.
+- Export standalone HTML or machine-readable JSON reports.
+
+## Analysis model
+
+Each relationship has a confidence value from 1–100. Path confidence is the compounded product of its relationship confidence values. Priority is calculated from objective criticality (1–5) and path confidence, producing a 0–100 sorting score.
+
+Neither confidence nor priority represents a probability of compromise. PathFinder does not infer vulnerabilities or prove exploitability. Results are hypotheses to validate during an authorized engagement.
 
 ## What it does not do
 
@@ -51,4 +58,3 @@ See [docs/INPUT-FORMAT.md](docs/INPUT-FORMAT.md) and [examples/engagement.json](
 - **Brand:** ScaryNet
 - **Contact:** scarynet3@gmail.com
 - **License:** MIT
-
