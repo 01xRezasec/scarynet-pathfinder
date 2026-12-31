@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 
 	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
@@ -16,6 +17,8 @@ func Load(path string) (model.Document, error) {
 	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&d); err != nil { return d, fmt.Errorf("parse input JSON: %w", err) }
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF { return d, fmt.Errorf("input must contain exactly one JSON document") }
 	if d.Version != "1" { return d, fmt.Errorf("unsupported input version %q (expected 1)", d.Version) }
 	if err := Validate(d); err != nil { return d, err }
 	return d, nil
@@ -46,10 +49,3 @@ func Validate(d model.Document) error {
 	return nil
 }
 
-// byteReader avoids accepting trailing JSON values.
-type reader struct { b []byte; i int }
-func bytesReader(b []byte) *reader { return &reader{b:b} }
-func (r *reader) Read(p []byte) (int,error) {
-	if r.i >= len(r.b) { return 0, os.ErrClosed }
-	n:=copy(p,r.b[r.i:]); r.i+=n; return n,nil
-}
