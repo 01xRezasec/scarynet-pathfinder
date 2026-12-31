@@ -138,7 +138,7 @@ func TestStructuralInventoryLinksAreNotAttackPaths(t *testing.T) {
 			{From: "host", To: "listener", Kind: "hosts-listener", Confidence: 100, Evidence: []string{"EV-1"}, Structural: true},
 		},
 		EntryPoints: []string{"host"},
-		Objectives: []string{"listener"},
+		Objectives:  []string{"listener"},
 	}
 	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
 	if err != nil {
