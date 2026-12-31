@@ -20,18 +20,17 @@ func collect() (Inventory, error) {
 	if err != nil {
 		return Inventory{}, fmt.Errorf("read hostname: %w", err)
 	}
-	platform := readOSRelease()
 	inv := Inventory{
 		SchemaVersion: "1",
-		Collector: "linux-local-read-only",
-		CollectedAt: time.Now().UTC(),
-		Hostname: host,
-		Platform: platform,
-		Architecture: runtime.GOARCH,
-		Interfaces: []Interface{},
-		Routes: []Route{},
-		Listeners: []Listener{},
-		Processes: []Process{},
+		Collector:     "linux-local-read-only",
+		CollectedAt:   time.Now().UTC(),
+		Hostname:      host,
+		Platform:      readOSRelease(),
+		Architecture:  runtime.GOARCH,
+		Interfaces:    []Interface{},
+		Routes:        []Route{},
+		Listeners:     []Listener{},
+		Processes:     []Process{},
 		Limitations: []string{
 			"Only the local Linux host is inspected; this is not an organization-wide inventory.",
 			"Process and socket visibility is limited by the current user's permissions and namespaces.",
@@ -42,13 +41,17 @@ func collect() (Inventory, error) {
 	if data, readErr := os.ReadFile("/proc/sys/kernel/osrelease"); readErr == nil {
 		inv.Kernel = strings.TrimSpace(string(data))
 	}
-
 	ifaces, err := net.Interfaces()
 	if err != nil {
 		return Inventory{}, fmt.Errorf("enumerate interfaces: %w", err)
 	}
 	for _, iface := range ifaces {
-		item := Interface{Name: iface.Name, MAC: iface.HardwareAddr.String(), Flags: strings.Fields(iface.Flags.String()), Addresses: []string{}}
+		item := Interface{
+			Name:      iface.Name,
+			MAC:       iface.HardwareAddr.String(),
+			Flags:     strings.Fields(iface.Flags.String()),
+			Addresses: []string{},
+		}
 		addrs, addrErr := iface.Addrs()
 		if addrErr == nil {
 			for _, addr := range addrs {
@@ -70,7 +73,7 @@ func readOSRelease() string {
 	}
 	for _, line := range strings.Split(string(data), "\n") {
 		if strings.HasPrefix(line, "PRETTY_NAME=") {
-			return strings.Trim(strings.TrimPrefix(line, "PRETTY_NAME="), "\"" )
+			return strings.Trim(strings.TrimPrefix(line, "PRETTY_NAME="), "\"")
 		}
 	}
 	return runtime.GOOS
@@ -84,7 +87,8 @@ func readRoutes() []Route {
 	defer file.Close()
 	routes := []Route{}
 	scanner := bufio.NewScanner(file)
-	if scanner.Scan() { /* header */ }
+	if scanner.Scan() { /* header */
+	}
 	for scanner.Scan() {
 		fields := strings.Fields(scanner.Text())
 		if len(fields) < 8 {
@@ -96,7 +100,12 @@ func readRoutes() []Route {
 		if dErr != nil || gErr != nil || mErr != nil {
 			continue
 		}
-		routes = append(routes, Route{Destination: dest + "/" + mask, Gateway: gateway, Interface: fields[0]})
+		maskIP := net.ParseIP(mask).To4()
+		if maskIP == nil {
+			continue
+		}
+		prefix, _ := net.IPMask(maskIP).Size()
+		routes = append(routes, Route{Destination: dest + "/" + strconv.Itoa(prefix), Gateway: gateway, Interface: fields[0]})
 	}
 	return routes
 }
@@ -106,7 +115,9 @@ func decodeIPv4Hex(value string) (string, error) {
 		return "", fmt.Errorf("invalid IPv4 route value")
 	}
 	raw, err := hex.DecodeString(value)
-	if err != nil { return "", err }
+	if err != nil {
+		return "", err
+	}
 	return net.IPv4(raw[3], raw[2], raw[1], raw[0]).String(), nil
 }
 
@@ -117,22 +128,35 @@ func readListeners() []Listener {
 		{"/proc/net/udp", "udp"}, {"/proc/net/udp6", "udp6"},
 	} {
 		file, err := os.Open(spec.file)
-		if err != nil { continue }
+		if err != nil {
+			continue
+		}
 		scanner := bufio.NewScanner(file)
-		if scanner.Scan() { /* header */ }
+		if scanner.Scan() { /* header */
+		}
 		for scanner.Scan() {
 			fields := strings.Fields(scanner.Text())
-			if len(fields) < 4 { continue }
+			if len(fields) < 4 {
+				continue
+			}
 			if spec.protocol == "tcp" || spec.protocol == "tcp6" {
-				if fields[3] != "0A" { continue } // LISTEN
+				if fields[3] != "0A" {
+					continue
+				}
 			}
 			hostPort := strings.Split(fields[1], ":")
-			if len(hostPort) != 2 { continue }
+			if len(hostPort) != 2 {
+				continue
+			}
 			portValue, err := strconv.ParseUint(hostPort[1], 16, 16)
-			if err != nil { continue }
+			if err != nil {
+				continue
+			}
 			address := decodeProcAddress(hostPort[0], spec.protocol == "tcp6" || spec.protocol == "udp6")
-			state := fields[3]
-			if spec.protocol == "tcp" || spec.protocol == "tcp6" { state = "LISTEN" } else { state = "bound" }
+			state := "bound"
+			if spec.protocol == "tcp" || spec.protocol == "tcp6" {
+				state = "LISTEN"
+			}
 			out = append(out, Listener{Protocol: spec.protocol, Address: address, Port: uint16(portValue), State: state})
 		}
 		_ = file.Close()
@@ -142,11 +166,17 @@ func readListeners() []Listener {
 
 func decodeProcAddress(value string, ipv6 bool) string {
 	raw, err := hex.DecodeString(value)
-	if err != nil { return value }
-	if !ipv6 && len(raw) == 4 { return net.IPv4(raw[3], raw[2], raw[1], raw[0]).String() }
+	if err != nil {
+		return value
+	}
+	if !ipv6 && len(raw) == 4 {
+		return net.IPv4(raw[3], raw[2], raw[1], raw[0]).String()
+	}
 	if ipv6 && len(raw) == 16 {
 		// Linux procfs stores each 32-bit word in host byte order.
-		for i := 0; i < len(raw); i += 4 { raw[i], raw[i+1], raw[i+2], raw[i+3] = raw[i+3], raw[i+2], raw[i+1], raw[i] }
+		for i := 0; i < len(raw); i += 4 {
+			raw[i], raw[i+1], raw[i+2], raw[i+3] = raw[i+3], raw[i+2], raw[i+1], raw[i]
+		}
 		return net.IP(raw).String()
 	}
 	return value
@@ -154,15 +184,23 @@ func decodeProcAddress(value string, ipv6 bool) string {
 
 func readProcesses() []Process {
 	entries, err := os.ReadDir("/proc")
-	if err != nil { return []Process{} }
+	if err != nil {
+		return []Process{}
+	}
 	out := []Process{}
 	for _, entry := range entries {
 		pid, err := strconv.Atoi(entry.Name())
-		if err != nil || !entry.IsDir() { continue }
+		if err != nil || !entry.IsDir() {
+			continue
+		}
 		data, err := os.ReadFile(filepath.Join("/proc", entry.Name(), "comm"))
-		if err != nil { continue }
+		if err != nil {
+			continue
+		}
 		name := strings.TrimSpace(string(data))
-		if name != "" { out = append(out, Process{PID: pid, Name: name}) }
+		if name != "" {
+			out = append(out, Process{PID: pid, Name: name})
+		}
 	}
 	return out
 }
