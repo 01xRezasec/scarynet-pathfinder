@@ -36,6 +36,8 @@ func main() {
 		runSeedNormalize(os.Args[2:])
 	case "passive-discover":
 		runPassiveDiscover(os.Args[2:])
+	case "network-discover":
+		runNetworkDiscover(os.Args[2:])
 	case "import-inventory":
 		runImportInventory(os.Args[2:])
 	case "import-passive":
@@ -150,6 +152,36 @@ func runPassiveDiscover(args []string) {
 	data, err := json.MarshalIndent(result, "", "  ")
 	fatalIf(err)
 	writeOutput(*outPath, append(data, '\n'))
+}
+
+func runNetworkDiscover(args []string) {
+	fs := flag.NewFlagSet("network-discover", flag.ExitOnError)
+	inPath := fs.String("input", "", "Text file with IP, CIDR or ASN seeds")
+	scopePath := fs.String("scope", "", "JSON file containing explicitly approved scope")
+	outPath := fs.String("output", "network-inventory.json", "Network inventory JSON output")
+	timeout := fs.Duration("timeout", 45*time.Second, "Overall collection timeout")
+	_ = fs.Parse(args)
+	if *inPath == "" || *scopePath == "" {
+		fatalIf(fmt.Errorf("--input and --scope are required; network discovery requires explicit authorization scope"))
+	}
+	if *timeout < time.Second || *timeout > 5*time.Minute {
+		fatalIf(fmt.Errorf("--timeout must be between 1s and 5m"))
+	}
+	values, err := seedpkg.LoadLines(*inPath)
+	fatalIf(err)
+	raw, err := os.ReadFile(*scopePath)
+	fatalIf(err)
+	var scope seedpkg.Scope
+	fatalIf(json.Unmarshal(raw, &scope))
+	normalized, err := seedpkg.Normalize(values, scope)
+	fatalIf(err)
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	result, err := passive.DiscoverNetwork(ctx, normalized.Seeds)
+	fatalIf(err)
+	data, err := json.MarshalIndent(result, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\\n'))
 }
 
 func runImportInventory(args []string) {

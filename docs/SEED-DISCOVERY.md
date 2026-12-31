@@ -32,3 +32,17 @@ The passive inventory records its exact approved domain list. Graph import rejec
 - Observed names and resolved addresses are not ownership proof.
 - Out-of-scope and third-party assets must not be treated as in-scope targets.
 - The output is a passive exposure inventory, not a complete organizational asset inventory.
+
+## Passive network discovery (IP, CIDR and ASN)
+
+Network seeds use a separate collector so a network-only engagement does not need a domain seed:
+
+```sh
+pathfinder network-discover --input network-seeds.txt --scope scope.json --output network-inventory.json
+```
+
+The collector processes only IP, CIDR and ASN seeds that exactly match the approved scope policy. IP and CIDR seeds receive public RDAP registration context. Approved ASN seeds are looked up against public announced-prefix data. The collector does not enumerate addresses inside a CIDR, scan ports, probe services, or connect to discovered networks.
+
+ASN-announced prefixes are marked `correlated-third-party-review-required`, not approved targets. An ASN can announce space used by customers, subsidiaries, hosting providers, or other third parties; routing announcements are not proof of organizational ownership or authorization. Review each prefix and add it to the explicit approved CIDR scope before any further collection. RDAP registration data is also contextual evidence, not ownership proof.
+
+The output is a separate network inventory JSON document. It preserves the approved seed list, source, observation time, confidence, disposition and registration attributes. Public-source failures are recorded as warnings; they do not silently expand scope.
