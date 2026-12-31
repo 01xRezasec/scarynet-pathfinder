@@ -125,3 +125,26 @@ func stable(value string) string {
 	}
 	return strings.Trim(b.String(), "-")
 }
+
+ // AssetIDs returns stable identifiers users can select as graph objectives.
+func AssetIDs(inv Inventory) []string {
+	ids := []string{"host/" + stable(inv.Hostname)}
+	for _, iface := range inv.Interfaces {
+		ids = append(ids, "interface/"+stable(iface.Name))
+		for _, address := range iface.Addresses {
+			if ip, _, err := net.ParseCIDR(address); err == nil {
+				ids = append(ids, "ip/"+stable(ip.String()))
+			}
+		}
+	}
+	for index, route := range inv.Routes {
+		ids = append(ids, "route/"+strconv.Itoa(index)+"/"+stable(route.Destination))
+	}
+	for _, listener := range inv.Listeners {
+		ids = append(ids, fmt.Sprintf("listener/%s/%s/%d", stable(listener.Protocol), stable(listener.Address), listener.Port))
+	}
+	for _, process := range inv.Processes {
+		ids = append(ids, fmt.Sprintf("process/%d", process.PID))
+	}
+	return ids
+}
