@@ -12,7 +12,7 @@ func TestBuildCombinedGraphCorrelatesObservedIPInsideApprovedCIDR(t *testing.T) 
 	domain := Result{
 		SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed,
 		ApprovedDomains: []string{"example.com"},
-		Assets: []Asset{{Hostname: "api.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95}},
+		Assets:          []Asset{{Hostname: "api.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95}},
 	}
 	network := NetworkResult{
 		SchemaVersion: "1", Collector: "public-rdap", CompletedAt: observed,
