@@ -1,6 +1,7 @@
 package input
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -12,7 +13,7 @@ func Load(path string) (model.Document, error) {
 	var d model.Document
 	b, err := os.ReadFile(path)
 	if err != nil { return d, fmt.Errorf("read input: %w", err) }
-	dec := json.NewDecoder(bytesReader(b))
+	dec := json.NewDecoder(bytes.NewReader(b))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&d); err != nil { return d, fmt.Errorf("parse input JSON: %w", err) }
 	if d.Version != "1" { return d, fmt.Errorf("unsupported input version %q (expected 1)", d.Version) }
