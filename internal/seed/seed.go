@@ -144,6 +144,19 @@ func inScope(item Item, scope Scope) (bool, string) {
 			u, _ := url.Parse(host)
 			host = u.Hostname()
 		}
+		if addr, err := netip.ParseAddr(host); err == nil {
+			for _, raw := range scope.IPs {
+				if approved, parseErr := netip.ParseAddr(strings.TrimSpace(raw)); parseErr == nil && approved == addr {
+					return true, "URL host exactly matches an approved IP"
+				}
+			}
+			for _, raw := range scope.CIDRs {
+				if prefix, parseErr := netip.ParsePrefix(strings.TrimSpace(raw)); parseErr == nil && prefix.Contains(addr) {
+					return true, "URL host is contained in an approved CIDR"
+				}
+			}
+			return false, "URL IP host is not covered by an approved IP or CIDR"
+		}
 		for _, raw := range scope.Domains {
 			approved := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(raw)), ".")
 			if validDomain(approved) && (host == approved || strings.HasSuffix(host, "."+approved)) {
