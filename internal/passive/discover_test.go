@@ -5,7 +5,6 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 )
 
@@ -27,7 +26,14 @@ func TestDiscoverRestrictsCTNamesToApprovedDomain(t *testing.T) {
 	for _, asset := range result.Assets {
 		if asset.Hostname != "example.com" && asset.Hostname != "api.example.com" && asset.Hostname != "dev.example.com" { t.Fatalf("out-of-scope hostname returned: %s", asset.Hostname) }
 	}
-	if !strings.Contains(strings.Join(result.Assets[1].Addresses, ","), "192.0.2.10") && result.Assets[0].Hostname == "api.example.com" { t.Fatal("expected DNS address on API asset") }
+	foundAPI := false
+	for _, asset := range result.Assets {
+		if asset.Hostname == "api.example.com" {
+			foundAPI = true
+			if len(asset.Addresses) != 1 || asset.Addresses[0] != "192.0.2.10" { t.Fatalf("unexpected API addresses: %#v", asset.Addresses) }
+		}
+	}
+	if !foundAPI { t.Fatal("expected API asset") }
 }
 
 func TestDiscoverRejectsInvalidDomain(t *testing.T) {
