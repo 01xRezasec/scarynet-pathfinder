@@ -36,6 +36,28 @@ func TestBuildGraphPreservesProvenanceAndStructuralLinks(t *testing.T) {
 	}
 }
 
+func TestIPv6AssetIDsAreUnambiguous(t *testing.T) {
+	inv := Inventory{
+		Hostname: "ipv6-lab",
+		Interfaces: []Interface{{Name: "lo", Addresses: []string{"::1/128", "1.0.0.0/32", "fe80::215:5dff:feb5:437d/64"}}},
+	}
+	ids := AssetIDs(inv)
+	seen := map[string]bool{}
+	for _, id := range ids {
+		if seen[id] { t.Fatalf("duplicate asset ID %q", id) }
+		seen[id] = true
+	}
+	if !seen["ip/v6-00000000000000000000000000000001"] {
+		t.Fatalf("missing canonical IPv6 loopback ID: %#v", ids)
+	}
+	if !seen["ip/v4-01000000"] {
+		t.Fatalf("missing IPv4 ID: %#v", ids)
+	}
+	if !seen["ip/v6-fe8000000000000002155dfffeb5437d"] {
+		t.Fatalf("missing link-local IPv6 ID: %#v", ids)
+	}
+}
+
 func TestBuildGraphRequiresExistingObjective(t *testing.T) {
 	_, err := BuildGraph(Inventory{Collector: "test", Hostname: "host"}, "missing")
 	if err == nil {
