@@ -1,0 +1,15 @@
+{
+  "organization": "Example Corporation",
+  "approved_domains": [
+    "example.com"
+  ],
+  "approved_ips": [
+    "203.0.113.10"
+  ],
+  "approved_cidrs": [
+    "198.51.100.0/24"
+  ],
+  "approved_asns": [
+    "AS64500"
+  ]
+}
