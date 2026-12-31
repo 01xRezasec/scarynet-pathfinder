@@ -65,7 +65,7 @@ For explicitly approved network seeds, collect public registration and routing c
 pathfinder network-discover --input network-seeds.txt --scope scope.json --output network-inventory.json
 ```
 
-The collector uses RDAP for IP/CIDR context and public announced-prefix data for approved ASNs. It never enumerates CIDR hosts or probes discovered networks. ASN-announced prefixes remain correlated candidates requiring separate ownership and scope review; they are not automatically authorized targets. Details: [Passive network discovery](docs/SEED-DISCOVERY.md).
+The collector uses RDAP for IP/CIDR context and public announced-prefix data for approved ASNs. It never enumerates CIDR hosts or probes discovered networks. ASN-announced prefixes remain correlated candidates requiring separate ownership and scope review; they are not automatically authorized targets. Details: [Passive network discovery](docs/SEED-DISCOVERY.md). You can merge domain and network observations into one graph with `import-passive --network network-inventory.json`; ASN-announced prefixes remain external, structural review candidates and are never treated as authorized targets.
 \n## Quick start
 
 ```sh

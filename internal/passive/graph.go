@@ -10,7 +10,7 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 )
 
-func BuildGraph(result Result, engagement, entryPoint, objective string) (model.Document, error) {
+func buildPassiveGraph(result Result, engagement, entryPoint, objective string) (model.Document, error) {
 	if result.SchemaVersion != "1" || strings.TrimSpace(result.Collector) == "" || len(result.Assets) == 0 || len(result.ApprovedDomains) == 0 {
 		return model.Document{}, fmt.Errorf("unsupported or incomplete passive inventory")
 	}
@@ -131,12 +131,6 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 				Structural: true,
 			})
 		}
-	}
-	if !assetIDs[entryPoint] {
-		return model.Document{}, fmt.Errorf("entry point %q is not present in passive inventory", entryPoint)
-	}
-	if !assetIDs[objective] {
-		return model.Document{}, fmt.Errorf("objective %q is not present in passive inventory", objective)
 	}
 	return doc, nil
 }

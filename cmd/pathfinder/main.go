@@ -13,6 +13,7 @@ import (
 	"github.com/01xRezasec/scarynet-pathfinder/internal/analyze"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/discovery"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/input"
+	"github.com/01xRezasec/scarynet-pathfinder/internal/model"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/passive"
 	"github.com/01xRezasec/scarynet-pathfinder/internal/report"
 	seedpkg "github.com/01xRezasec/scarynet-pathfinder/internal/seed"
@@ -215,6 +216,7 @@ func runImportPassive(args []string) {
 	entryPoint := fs.String("entry-point", "", "Entry hostname ID (hostname/example.com)")
 	objective := fs.String("objective", "", "Objective asset ID (hostname/... or ip/...)")
 	name := fs.String("name", "Passive external exposure review", "Engagement name")
+	networkPath := fs.String("network", "", "Optional network-inventory JSON to merge into the same graph")
 	_ = fs.Parse(args)
 	if *inPath == "" || *entryPoint == "" || *objective == "" {
 		fatalIf(fmt.Errorf("--input, --entry-point and --objective are required"))
@@ -223,7 +225,16 @@ func runImportPassive(args []string) {
 	fatalIf(err)
 	var result passive.Result
 	fatalIf(json.Unmarshal(raw, &result))
-	doc, err := passive.BuildGraph(result, *name, *entryPoint, *objective)
+	var doc model.Document
+	if *networkPath != "" {
+		networkRaw, readErr := os.ReadFile(*networkPath)
+		fatalIf(readErr)
+		var networkResult passive.NetworkResult
+		fatalIf(json.Unmarshal(networkRaw, &networkResult))
+		doc, err = passive.BuildCombinedGraph(result, networkResult, *name, *entryPoint, *objective)
+	} else {
+		doc, err = passive.BuildGraph(result, *name, *entryPoint, *objective)
+	}
 	fatalIf(err)
 	data, err := json.MarshalIndent(doc, "", "  ")
 	fatalIf(err)
@@ -284,7 +295,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
-	fmt.Fprintln(os.Stderr, "  pathfinder import-passive --input passive-inventory.json --entry-point hostname/example.com --objective ip/v4-c000020a [--output engagement.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder import-passive --input passive-inventory.json --entry-point hostname/example.com --objective ip/v4-c000020a [--network network-inventory.json] [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
 }
 

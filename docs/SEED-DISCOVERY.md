@@ -46,3 +46,15 @@ The collector processes only IP, CIDR and ASN seeds that exactly match the appro
 ASN-announced prefixes are marked `correlated-third-party-review-required`, not approved targets. An ASN can announce space used by customers, subsidiaries, hosting providers, or other third parties; routing announcements are not proof of organizational ownership or authorization. Review each prefix and add it to the explicit approved CIDR scope before any further collection. RDAP registration data is also contextual evidence, not ownership proof.
 
 The output is a separate network inventory JSON document. It preserves the approved seed list, source, observation time, confidence, disposition and registration attributes. Public-source failures are recorded as warnings; they do not silently expand scope.
+
+
+## Combined domain and network graph
+
+Domain observations and approved network context can be imported into one engagement graph:
+
+```sh
+pathfinder import-passive --input passive-inventory.json --network network-inventory.json --entry-point hostname/example.com --objective network/prefix/HEX_ID --output engagement.json
+pathfinder analyze --input engagement.json --format html --output report.html
+```
+
+Use an objective ID actually present in the combined graph. Approved IP/CIDR/ASN seeds are represented as separate graph assets. RDAP registration fields are attached as evidence to the matching approved IP or CIDR seed. ASN-announced prefixes are represented as external, review-required assets connected to their ASN by a structural relationship. These links describe public routing data only and are never traversable attack-path transitions. A correlated prefix must be independently reviewed and explicitly approved before any further collection.
