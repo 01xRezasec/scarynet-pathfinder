@@ -22,7 +22,7 @@ func TestDiscoverRestrictsCTNamesToApprovedDomain(t *testing.T) {
 		if r.URL.Query().Get("output") != "json" || r.URL.Query().Get("q") != "%.example.com" {
 			t.Fatalf("unexpected CT query: %s", r.URL.RawQuery)
 		}
-		_, _ = w.Write([]byte(`[{"name_value":"api.example.com\\nnot-example.com\\n*.dev.example.com"}]`))
+		_, _ = w.Write([]byte(`[{"name_value":"api.example.com\nnot-example.com\n*.dev.example.com"}]`))
 	}))
 	defer server.Close()
 	result, err := discover(context.Background(), []string{"example.com"}, server.Client(), server.URL, fakeResolver{})
