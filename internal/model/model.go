@@ -65,5 +65,6 @@ type Relationship struct {
 	Confidence int      `json:"confidence"`
 	Evidence   []string `json:"evidence"`
 	Notes      string   `json:"notes,omitempty"`
-	Structural bool     `json:"structural,omitempty"`
+	Structural   bool     `json:"structural,omitempty"`
+	PathEligible bool     `json:"path_eligible,omitempty"`
 }
