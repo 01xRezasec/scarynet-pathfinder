@@ -26,6 +26,7 @@ func BuildCombinedGraph(domain Result, network NetworkResult, engagement, entryP
 	if err := appendNetworkObservations(&doc, network); err != nil {
 		return model.Document{}, err
 	}
+	appendSharedAddressCorrelations(&doc)
 	ids := make(map[string]bool, len(doc.Assets)+len(doc.Identities))
 	for _, asset := range doc.Assets {
 		ids[asset.ID] = true
