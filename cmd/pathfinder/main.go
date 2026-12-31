@@ -35,6 +35,8 @@ func main() {
 		runDiscover(os.Args[2:])
 	case "seed-normalize":
 		runSeedNormalize(os.Args[2:])
+	case "passive-discover":
+		runPassiveDiscover(os.Args[2:])
 	case "import-inventory":
 		runImportInventory(os.Args[2:])
 	case "inventory-assets":
