@@ -77,6 +77,24 @@ pathfinder analyze --input enriched-engagement.json --format html --output attac
 
 Only supported access/evidence combinations with confirmed status, reviewer, validation method, source, timestamp, and matching artifact SHA-256 become path-eligible. Correlation assertions remain structural. See [Evidence-backed relationship import](docs/RELATIONSHIP-EVIDENCE.md).
 
+## Reproducible end-to-end demo
+
+A complete synthetic scenario demonstrates how reviewed evidence becomes a four-transition candidate path from a remote access gateway to a database. It includes the graph, assertion bundle, four hash-verified evidence fixtures, and a walkthrough. No real organization or network is contacted.
+
+Run it from the repository root:
+
+```sh
+go run ./cmd/pathfinder import-relationships \\
+  --input examples/demo/engagement.json \\
+  --assertions examples/demo/assertions.json \\
+  --evidence-dir examples/demo/evidence \\
+  --output /tmp/pathfinder-demo-enriched.json
+
+go run ./cmd/pathfinder analyze --input /tmp/pathfinder-demo-enriched.json --format html --output /tmp/pathfinder-demo-report.html
+```
+
+Open `/tmp/pathfinder-demo-report.html`. Full instructions and interpretation limits: [Reproducible end-to-end demo](docs/DEMO-WALKTHROUGH.md).
+
 ## Quick start
 
 ```sh
