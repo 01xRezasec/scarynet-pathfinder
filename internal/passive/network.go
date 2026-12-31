@@ -17,10 +17,11 @@ import (
 
 const (
 	rdapEndpoint = "https://rdap.org/ip/"
-	ripeStatEndpoint = "https://stat.ripe.net/data/announced-prefixes/data.json"
 	maxNetworkResponse = 5 << 20
 	maxASNPrefixes = 1000
 )
+
+var ripeStatEndpoint = "https://stat.ripe.net/data/announced-prefixes/data.json"
 
 type NetworkAsset struct {
 	Value string `json:"value"`
