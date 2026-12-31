@@ -16,9 +16,14 @@ import (
 // attack-path traversal by the analysis engine.
 func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 	hostID := "host/" + stable(inv.Hostname)
+	observedAt := inv.CollectedAt
 	doc := model.Document{
 		Version: "1",
-		Collection: model.Collection{Collector: inv.Collector, CollectedAt: observedAt, Limitations: append([]string(nil), inv.Limitations...)},
+		Collection: model.Collection{
+			Collector:   inv.Collector,
+			CollectedAt: observedAt,
+			Limitations: append([]string(nil), inv.Limitations...),
+		},
 		Engagement: model.Engagement{
 			Name:  "Local inventory: " + inv.Hostname,
 			Scope: "Single-host read-only inventory; not an organization-wide assessment",
@@ -30,7 +35,6 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 		EntryPoints:   []string{hostID},
 		Objectives:    []string{},
 	}
-	observedAt := inv.CollectedAt
 
 	addAsset := func(id, name, kind, evidenceKind string, attrs map[string]string) {
 		evidenceID := "ev/" + stable(id)
