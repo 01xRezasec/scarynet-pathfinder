@@ -3,10 +3,12 @@
 **Red Team Attack Path & Exposure Analyzer**  
 Think. Build. Secure.
 
-ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements. It models an environment as an evidence-backed graph and identifies plausible routes from defined entry points to designated objectives.
+ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements. It collects a bounded local inventory on supported systems and models supplied environment data as an evidence-backed graph to identify plausible routes from defined entry points to designated objectives.
 
 ## Capabilities
 
+- Perform read-only local Linux inventory collection (host, OS, interfaces, addresses, routes, listening sockets, and visible processes).
+- Record collection time, collector identity, and explicit visibility limitations.
 - Model infrastructure assets and human/service identities as graph nodes.
 - Represent access, trust, and execution-context transitions as directed relationships.
 - Require evidence references for every relationship.
@@ -14,6 +16,19 @@ ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements.
 - Explain each route with node labels, transition types, confidence, evidence references, and notes.
 - Prioritize paths using objective criticality and compounded relationship confidence.
 - Export standalone HTML or machine-readable JSON reports.
+
+## Local discovery
+
+Run the Linux collector on a host you are authorized to assess:
+
+```sh
+go run ./cmd/pathfinder discover
+go run ./cmd/pathfinder discover --output inventory.json
+```
+
+The collector reads local operating-system interfaces and procfs metadata. It does not probe other hosts, scan ports remotely, authenticate to services, execute shell commands, or attempt exploitation. Collection visibility depends on the current user's permissions, namespaces, and host configuration.
+
+This first collector inventories only the machine on which it runs. It is not an organization-wide asset inventory. Remote Linux, Windows/Active Directory, network infrastructure, and cloud control planes require separate explicitly configured collectors and read-only access.
 
 ## Analysis model
 
@@ -23,18 +38,14 @@ Neither confidence nor priority represents a probability of compromise. PathFind
 
 ## What it does not do
 
-PathFinder does not scan networks, exploit vulnerabilities, collect credentials, execute commands, or move through environments. It analyzes supplied data only. Use it only with information from systems you are authorized to assess.
+PathFinder does not exploit vulnerabilities, collect credentials, execute remote commands, or move through environments. Network discovery is not part of the local Linux collector. Use it only within an explicitly authorized assessment scope.
 
 ## Quick start
 
-Check the installed build:
-
-```sh
-pathfinder version
-```
-
 ```sh
 go test ./...
+go run ./cmd/pathfinder version
+go run ./cmd/pathfinder discover --output inventory.json
 go run ./cmd/pathfinder analyze --input examples/engagement.json --format text
 go run ./cmd/pathfinder analyze --input examples/engagement.json --format json --output report.json
 go run ./cmd/pathfinder analyze --input examples/engagement.json --format html --output report.html
@@ -56,7 +67,7 @@ See [docs/INPUT-FORMAT.md](docs/INPUT-FORMAT.md) and [examples/engagement.json](
 - Evidence-backed relationships; no inferred exploit claims.
 - Deterministic analysis and explainable scoring.
 - Offline operation; input data remains local.
-- Read-only analysis with bounded path enumeration.
+- Read-only collection and analysis with bounded processing.
 
 ## Project
 
