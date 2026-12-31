@@ -28,6 +28,12 @@ func Text(result analyze.Result) string {
 			}
 		}
 	}
+	if len(result.AlreadyReached) > 0 {
+		b.WriteString("\nObjectives already at an entry point (no transition path required):\n")
+		for _, id := range result.AlreadyReached {
+			fmt.Fprintf(&b, "  - %s (%s)\\n", label(result.NodeLabels, id), id)
+		}
+	}
 	if len(result.Unreachable) > 0 {
 		b.WriteString("\nNo supplied relationship path to:\n")
 		for _, id := range result.Unreachable {
