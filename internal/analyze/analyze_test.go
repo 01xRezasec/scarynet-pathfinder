@@ -160,11 +160,13 @@ func TestUnclassifiedRelationshipIsNotAnAttackPath(t *testing.T) {
 			{ID: "target", Name: "Target", Criticality: 5},
 		},
 		Relationships: []model.Relationship{{From: "entry", To: "target", Kind: "observed-association", Confidence: 100, Evidence: []string{"EV-1"}}},
-		EntryPoints: []string{"entry"},
-		Objectives: []string{"target"},
+		EntryPoints:   []string{"entry"},
+		Objectives:    []string{"target"},
 	}
 	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(got.Paths) != 0 || len(got.Unreachable) != 1 {
 		t.Fatalf("unclassified relationship must not be traversed: %+v", got)
 	}

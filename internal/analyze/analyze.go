@@ -36,10 +36,10 @@ type Result struct {
 	Paths          []Path
 	AlreadyReached []string
 	Unreachable    []string
-	NodeLabels    map[string]string
-	Nodes         int
-	Relationships int
-	Truncated     bool
+	NodeLabels     map[string]string
+	Nodes          int
+	Relationships  int
+	Truncated      bool
 }
 
 func Run(d model.Document, o Options) (Result, error) {

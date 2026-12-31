@@ -59,12 +59,12 @@ type Identity struct {
 }
 
 type Relationship struct {
-	From       string   `json:"from"`
-	To         string   `json:"to"`
-	Kind       string   `json:"kind"`
-	Confidence int      `json:"confidence"`
-	Evidence   []string `json:"evidence"`
-	Notes      string   `json:"notes,omitempty"`
+	From         string   `json:"from"`
+	To           string   `json:"to"`
+	Kind         string   `json:"kind"`
+	Confidence   int      `json:"confidence"`
+	Evidence     []string `json:"evidence"`
+	Notes        string   `json:"notes,omitempty"`
 	Structural   bool     `json:"structural,omitempty"`
 	PathEligible bool     `json:"path_eligible,omitempty"`
 }
