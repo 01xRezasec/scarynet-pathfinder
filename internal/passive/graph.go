@@ -46,13 +46,25 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 		hostEvidence := "ev/" + stableID(hostID)
 		if !assetIDs[hostID] {
 			doc.Assets = append(doc.Assets, model.Asset{
-				ID: hostID, Name: host, Type: "hostname", Criticality: 1,
+							ID: hostID,
+				Name: host,
+				Type: "hostname",
+				Criticality: 1,
 				Notes: "Ownership and operational control are unverified; CT presence is not proof of organizational ownership.",
-				Provenance: model.Provenance{Source: observed.Source, ObservedAt: observed.ObservedAt, Collector: result.Collector, Method: "passive-certificate-transparency"},
+				Provenance: model.Provenance{
+					Source: observed.Source,
+					ObservedAt: observed.ObservedAt,
+					Collector: result.Collector,
+					Method: "passive-certificate-transparency",
+				},
 			})
 			doc.Evidence = append(doc.Evidence, model.Evidence{
-				ID: hostEvidence, Kind: "certificate-transparency-name", Source: observed.Source,
-				ObservedAt: observed.ObservedAt, Collector: result.Collector, Subject: host,
+				ID: hostEvidence,
+				Kind: "certificate-transparency-name",
+				Source: observed.Source,
+				ObservedAt: observed.ObservedAt,
+				Collector: result.Collector,
+				Subject: host,
 				Attributes: map[string]string{"confidence": fmt.Sprint(observed.Confidence), "disposition": observed.Disposition},
 			})
 			assetIDs[hostID] = true
@@ -68,13 +80,25 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 			if !assetIDs[ipID] {
 				evidenceID := "ev/" + stableID(ipID)
 				doc.Assets = append(doc.Assets, model.Asset{
-					ID: ipID, Name: addr.String(), Type: "ip-address", Criticality: 1,
+						ID: ipID,
+					Name: addr.String(),
+					Type: "ip-address",
+					Criticality: 1,
 					Notes: "Address was returned by DNS for an observed hostname; infrastructure ownership is unverified.",
-					Provenance: model.Provenance{Source: "DNS resolution", ObservedAt: observed.ObservedAt, Collector: result.Collector, Method: "passive-dns-resolution"},
+					Provenance: model.Provenance{
+						Source: "DNS resolution",
+						ObservedAt: observed.ObservedAt,
+						Collector: result.Collector,
+						Method: "passive-dns-resolution",
+					},
 				})
 				doc.Evidence = append(doc.Evidence, model.Evidence{
-					ID: evidenceID, Kind: "dns-address-record", Source: "DNS resolution",
-					ObservedAt: observed.ObservedAt, Collector: result.Collector, Subject: host,
+					ID: evidenceID,
+					Kind: "dns-address-record",
+					Source: "DNS resolution",
+					ObservedAt: observed.ObservedAt,
+					Collector: result.Collector,
+					Subject: host,
 					Attributes: map[string]string{"address": addr.String()},
 				})
 				assetIDs[ipID] = true
@@ -85,9 +109,13 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 			}
 			relationships[edgeKey] = true
 			doc.Relationships = append(doc.Relationships, model.Relationship{
-				From: hostID, To: ipID, Kind: "resolves-to", Confidence: observed.Confidence,
+				From: hostID,
+				To: ipID,
+				Kind: "resolves-to",
+				Confidence: observed.Confidence,
 				Evidence: []string{"ev/" + stableID(ipID)},
-				Notes: "DNS observation only; not evidence of access, control, or an attack transition.", Structural: true,
+				Notes: "DNS observation only; not evidence of access, control, or an attack transition.",
+				Structural: true,
 			})
 		}
 	}
