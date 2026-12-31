@@ -146,9 +146,10 @@ func runPassiveDiscover(args []string) {
 	fatalIf(err)
 	data, err := json.MarshalIndent(result, "", "  ")
 	fatalIf(err)
-	writeOutput(*outPath, append(data, '\\n'))
+	writeOutput(*outPath, append(data, '\n'))
 }
-\nfunc runImportInventory(args []string) {
+
+func runImportInventory(args []string) {
 	fs := flag.NewFlagSet("import-inventory", flag.ExitOnError)
 	inPath := fs.String("input", "", "Path to discovery inventory JSON")
 	outPath := fs.String("output", "engagement.json", "Graph document output")
