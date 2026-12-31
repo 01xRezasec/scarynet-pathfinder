@@ -46,6 +46,16 @@ Each traversable relationship has confidence from 1–100 and at least one evide
 
 Structural relationships remain visible in graph statistics but are never traversed as attack paths. PathFinder does not infer vulnerabilities or prove exploitability. Validate every transition during the authorized engagement.
 
+## Seed-based organization discovery
+
+Discovery can start from a domain, subdomain, IP address, CIDR, ASN, URL, or organization label. Normalize mixed inputs and check them against an explicit engagement scope:
+
+```sh
+pathfinder seed-normalize --input examples/seeds.example.txt --scope examples/seed-scope.example.json --output normalized-seeds.json
+```
+
+This first stage classifies and scope-checks seeds only; it does not make network requests. An organization name alone never authorizes discovery. Only explicitly approved domains, IPs, CIDRs, and ASNs are eligible for future passive collection. See [Seed-based discovery input](docs/SEED-DISCOVERY.md).
+
 ## Quick start
 
 ```sh
