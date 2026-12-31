@@ -13,13 +13,6 @@ type Options struct {
 	MaxDepth int
 }
 
-type Node struct {
-	ID          string
-	Name        string
-	Type        string
-	Criticality int
-}
-
 type Step struct {
 	From       string
 	To         string
@@ -86,17 +79,27 @@ func Run(d model.Document, o Options) (Result, error) {
 	for _, objective := range d.Objectives {
 		objectivePaths := 0
 		found := false
+		overflow := false
 
 		for _, entry := range d.EntryPoints {
+			if overflow {
+				break
+			}
 			visited := map[string]bool{entry: true}
 			var walk func(string, []string, []Step)
 
 			walk = func(current string, nodes []string, steps []Step) {
-				if objectivePaths >= o.MaxPaths {
+				if overflow {
 					return
 				}
 				if current == objective {
 					found = true
+					if objectivePaths >= o.MaxPaths {
+						result.Truncated = true
+						overflow = true
+						return
+					}
+
 					confidence := pathConfidence(steps)
 					criticality := 1
 					if asset, ok := assets[objective]; ok {
@@ -126,7 +129,7 @@ func Run(d model.Document, o Options) (Result, error) {
 				}
 
 				for _, edge := range adj[current] {
-					if visited[edge.To] || objectivePaths >= o.MaxPaths {
+					if visited[edge.To] {
 						continue
 					}
 					visited[edge.To] = true
@@ -140,15 +143,15 @@ func Run(d model.Document, o Options) (Result, error) {
 					}
 					walk(edge.To, append(nodes, edge.To), append(steps, step))
 					delete(visited, edge.To)
+					if overflow {
+						return
+					}
 				}
 			}
 
 			walk(entry, []string{entry}, nil)
 		}
 
-		if objectivePaths >= o.MaxPaths {
-			result.Truncated = true
-		}
 		if !found {
 			result.Unreachable = append(result.Unreachable, objective)
 		}
