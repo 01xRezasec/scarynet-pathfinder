@@ -92,7 +92,7 @@ ul{padding-left:20px}li{margin:6px 0}.foot{color:var(--muted);font-size:12px;mar
 </section>
 <section><div class="section-head"><h2>4. Relationship map</h2><span class="muted">{{len .Relationships}} supplied relationships</span></div>
 {{if .Relationships}}<div class="table-wrap"><table><thead><tr><th>From</th><th>Relationship</th><th>To</th><th>Class</th><th>Confidence</th><th>Evidence references</th><th>Notes</th></tr></thead><tbody>
-{{range .Relationships}}<tr><td><code>{{index $.Labels .From}}</code><br><span class="muted">{{.From}}</span></td><td>{{.Kind}}</td><td><code>{{index $.Labels .To}}</code><br><span class="muted">{{.To}}</span></td><td>{{if .Structural}}<span class="tag">Structural</span>{{else}}<span class="tag red">Access / transition</span>{{end}}</td><td>{{.Confidence}}%</td><td>{{range .Evidence}}<code>{{.}}</code><br>{{else}}—{{end}}</td><td>{{.Notes}}</td></tr>{{end}}
+{{range .Relationships}}<tr><td><code>{{index $.Labels .From}}</code><br><span class="muted">{{.From}}</span></td><td>{{.Kind}}</td><td><code>{{index $.Labels .To}}</code><br><span class="muted">{{.To}}</span></td><td>{{if .Structural}}<span class="tag">Structural</span>{{else if .PathEligible}}<span class="tag red">Access / transition</span>{{else}}<span class="tag">Observed / non-traversable</span>{{end}}</td><td>{{.Confidence}}%</td><td>{{range .Evidence}}<code>{{.}}</code><br>{{else}}—{{end}}</td><td>{{.Notes}}</td></tr>{{end}}
 </tbody></table></div>{{else}}<div class="empty">No relationships were supplied.</div>{{end}}
 </section>
 <section><div class="section-head"><h2>5. Attack-path analysis</h2><span class="tag">{{len .Result.Paths}} candidate paths</span></div>
