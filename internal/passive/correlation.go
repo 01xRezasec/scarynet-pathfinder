@@ -34,25 +34,25 @@ func appendSharedAddressCorrelations(doc *model.Document) {
 	sort.Strings(addresses)
 	for _, address := range addresses {
 		items := byAddress[address]
-		sort.Slice(items, func(i, j int© bool { return items[i].host < items[j].host })
+		sort.Slice(items, func(i, j int) bool { return items[i].host < items[j].host })
 		for i := 0; i < len(items); i++ {
 			for j := i + 1; j < len(items); j++ {
 				a, b := items[i], items[j]
 				key := a.host + "|" + b.host + "|shares-address"
 				if existing[key] {
-				continue
+					continue
 				}
 				confidence := a.confidence
 				if b.confidence < confidence {
 					confidence = b.confidence
 				}
 				doc.Relationships = append(doc.Relationships, model.Relationship{
-				From: a.host, To: b.host, Kind: "shares-address", Confidence: confidence,
-				Evidence:   []string{a.evidence, b.evidence},
-				Notes:      "Both hostnames resolved to the same observed address. This may indicate shared hosting and does not establish common ownership or access.",
-				Structural: true,
-			})
-			existing[key] = true
+					From: a.host, To: b.host, Kind: "shares-address", Confidence: confidence,
+					Evidence: []string{a.evidence, b.evidence},
+					Notes: "Both hostnames resolved to the same observed address. This may indicate shared hosting and does not establish common ownership or access.",
+					Structural: true,
+				})
+				existing[key] = true
 			}
 		}
 	}
