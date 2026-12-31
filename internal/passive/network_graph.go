@@ -152,9 +152,13 @@ func appendNetworkObservations(doc *model.Document, result NetworkResult) error 
 			attrs["confidence"] = fmt.Sprint(observed.Confidence)
 			attrs["disposition"] = observed.Disposition
 			addEvidence(model.Evidence{
-				ID: networkEvidenceID("rdap", subjectID, observed),
-				Kind: "rdap-registration-context", Source: observed.Source, ObservedAt: observed.ObservedAt,
-				Collector: result.Collector, Subject: observed.Value, Attributes: attrs,
+				ID:         networkEvidenceID("rdap", subjectID, observed),
+				Kind:       "rdap-registration-context",
+				Source:     observed.Source,
+				ObservedAt: observed.ObservedAt,
+				Collector:  result.Collector,
+				Subject:    observed.Value,
+				Attributes: attrs,
 			})
 		case "announced-prefix":
 			prefix, err := netip.ParsePrefix(observed.Value)
@@ -169,7 +173,7 @@ func appendNetworkObservations(doc *model.Document, result NetworkResult) error 
 			prefixID := "network/prefix/" + stableID(prefix.String())
 			addAsset(model.Asset{
 				ID: prefixID, Name: prefix.String(), Type: "announced-network-prefix", Criticality: 1, External: true,
-				Notes: "Correlated from public routing data. Ownership is unverified; separate authorization review is required before assessment.",
+				Notes:      "Correlated from public routing data. Ownership is unverified; separate authorization review is required before assessment.",
 				Provenance: model.Provenance{Source: observed.Source, ObservedAt: observed.ObservedAt, Collector: result.Collector, Method: "public-asn-announced-prefix"},
 			})
 			attrs := copyAttributes(observed.Attributes)
@@ -177,7 +181,7 @@ func appendNetworkObservations(doc *model.Document, result NetworkResult) error 
 			attrs["disposition"] = observed.Disposition
 			evidenceID := networkEvidenceID("announced-prefix", prefixID, observed)
 			addEvidence(model.Evidence{ID: evidenceID, Kind: "asn-announced-prefix", Source: observed.Source, ObservedAt: observed.ObservedAt, Collector: result.Collector, Subject: observed.Value, Attributes: attrs})
-			edgeKey := asnID+"\x00"+prefixID+"\x00announces-prefix"
+			edgeKey := asnID + "\x00" + prefixID + "\x00announces-prefix"
 			if !relationshipIDs[edgeKey] {
 				doc.Relationships = append(doc.Relationships, model.Relationship{
 					From: asnID, To: prefixID, Kind: "announces-prefix", Confidence: observed.Confidence,

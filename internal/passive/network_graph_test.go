@@ -12,7 +12,7 @@ func TestBuildCombinedGraphKeepsASNPrefixesExternalAndStructural(t *testing.T) {
 	domain := Result{
 		SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed,
 		ApprovedDomains: []string{"example.com"},
-		Assets: []Asset{{Hostname: "example.com", Source: "CT", ObservedAt: observed, Confidence: 90}},
+		Assets:          []Asset{{Hostname: "example.com", Source: "CT", ObservedAt: observed, Confidence: 90}},
 	}
 	network := NetworkResult{
 		SchemaVersion: "1", Collector: "public-rdap+ripe-stat", CompletedAt: observed,
@@ -50,7 +50,7 @@ func TestBuildCombinedGraphRejectsPrefixFromUnapprovedASN(t *testing.T) {
 	domain := Result{
 		SchemaVersion: "1", Collector: "public-ct+dns",
 		ApprovedDomains: []string{"example.com"},
-		Assets: []Asset{{Hostname: "example.com", Source: "CT", Confidence: 90}},
+		Assets:          []Asset{{Hostname: "example.com", Source: "CT", Confidence: 90}},
 	}
 	network := NetworkResult{
 		SchemaVersion: "1", Collector: "public-rdap+ripe-stat",
