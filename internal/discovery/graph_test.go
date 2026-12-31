@@ -15,7 +15,9 @@ func TestBuildGraphPreservesProvenanceAndStructuralLinks(t *testing.T) {
 	}
 	objective := "listener/tcp/0.0.0.0/443"
 	doc, err := BuildGraph(inv, objective)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	if len(doc.Assets) != 5 {
 		t.Fatalf("expected host, interface, IP, listener and process assets; got %d", len(doc.Assets))
 	}
@@ -36,5 +38,7 @@ func TestBuildGraphPreservesProvenanceAndStructuralLinks(t *testing.T) {
 
 func TestBuildGraphRequiresExistingObjective(t *testing.T) {
 	_, err := BuildGraph(Inventory{Collector: "test", Hostname: "host"}, "missing")
-	if err == nil { t.Fatal("expected unknown objective to fail") }
+	if err == nil {
+		t.Fatal("expected unknown objective to fail")
+	}
 }
