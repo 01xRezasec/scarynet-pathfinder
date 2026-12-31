@@ -67,7 +67,7 @@ Only confirmed assertions in this allowlist become path-eligible. This is an exp
 
 Classification `correlation` supports `shared-address`, `within-network-prefix`, `service-reference`, `same-principal`, `shared-hosting`, and `cloud-resource-reference`. These must use evidence kind `correlation-observation` and status `observed` or `reviewed`. They are always structural and never traversed.
 
-PathFinder also derives a `shares-address` structural relationship when two observed hostnames resolve to the same IP address. Both DNS evidence records are attached. Shared hosting is not proof of common ownership, trust, or access.
+PathFinder also derives a `shares-address` structural relationship when two observed hostnames resolve to the same IP address. Both DNS evidence records are attached. When an observed IP falls inside an explicitly approved CIDR seed, it also adds a `within-network-prefix` structural correlation backed by the address observation and scope record. Shared hosting or CIDR membership is not proof of common ownership, trust, or access.
 
 ## Evidence quality guidance
 
