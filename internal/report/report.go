@@ -23,14 +23,20 @@ func Text(result analyze.Result) string {
 			fmt.Fprintf(&b, "  %d. %s -[%s, %d%%]-> %s | evidence: %s\n",
 				j+1, label(result.NodeLabels, step.From), step.Kind, step.Confidence,
 				label(result.NodeLabels, step.To), strings.Join(step.Evidence, ", "))
-			if step.Notes != "" { fmt.Fprintf(&b, "     Notes: %s\n", step.Notes) }
+			if step.Notes != "" {
+				fmt.Fprintf(&b, "     Notes: %s\\n", step.Notes)
+			}
 		}
 	}
 	if len(result.Unreachable) > 0 {
 		b.WriteString("\nNo supplied relationship path to:\n")
-		for _, id := range result.Unreachable { fmt.Fprintf(&b, "  - %s (%s)\n", label(result.NodeLabels, id), id) }
+		for _, id := range result.Unreachable {
+			fmt.Fprintf(&b, "  - %s (%s)\\n", label(result.NodeLabels, id), id)
+		}
 	}
-	if result.Truncated { b.WriteString("\nWARNING: analysis bounds were reached; results may be incomplete.\n") }
+	if result.Truncated {
+		b.WriteString("\\nWARNING: analysis bounds were reached; results may be incomplete.\\n")
+	}
 	b.WriteString("\nPriority is a sorting aid, not a probability of compromise. Analysis uses supplied data only.\n")
 	return b.String()
 }
