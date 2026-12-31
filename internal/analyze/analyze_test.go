@@ -151,3 +151,26 @@ func TestStructuralInventoryLinksAreNotAttackPaths(t *testing.T) {
 		t.Fatalf("structural link should remain visible in graph stats, got %d", got.Relationships)
 	}
 }
+
+func TestRunDoesNotReportZeroStepObjectiveAsAttackPath(t *testing.T) {
+	doc := model.Document{
+		Engagement:  model.Engagement{Name: "local inventory"},
+		Assets:      []model.Asset{{ID: "host", Name: "Host", Criticality: 1}},
+		EntryPoints: []string{"host"},
+		Objectives:  []string{"host"},
+	}
+
+	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Paths) != 0 {
+		t.Fatalf("zero-step objective must not be an attack path: %#v", got.Paths)
+	}
+	if len(got.AlreadyReached) != 1 || got.AlreadyReached[0] != "host" {
+		t.Fatalf("expected objective to be reported as already reached: %#v", got.AlreadyReached)
+	}
+	if len(got.Unreachable) != 0 {
+		t.Fatalf("already-reached objective must not be reported unreachable: %#v", got.Unreachable)
+	}
+}
