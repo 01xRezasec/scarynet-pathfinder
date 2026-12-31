@@ -3,6 +3,8 @@ package discovery
 import (
 	"fmt"
 	"net"
+	"net/netip"
+	"encoding/hex"
 	"strconv"
 	"strings"
 
@@ -16,6 +18,7 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 	hostID := "host/" + stable(inv.Hostname)
 	doc := model.Document{
 		Version: "1",
+		Collection: model.Collection{Collector: inv.Collector, CollectedAt: observedAt, Limitations: append([]string(nil), inv.Limitations...)},
 		Engagement: model.Engagement{
 			Name:  "Local inventory: " + inv.Hostname,
 			Scope: "Single-host read-only inventory; not an organization-wide assessment",
@@ -82,7 +85,7 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 			if err != nil {
 				continue
 			}
-			ipID := "ip/" + stable(ip.String())
+			ipID := "ip/" + stableIP(ip.String())
 			addAsset(ipID, ip.String(), "ip-address", "interface-address", map[string]string{
 				"address":   ip.String(),
 				"network":   network.String(),
@@ -101,7 +104,7 @@ func BuildGraph(inv Inventory, objective string) (model.Document, error) {
 		addLink(hostID, id, "has-route")
 	}
 	for _, listener := range inv.Listeners {
-		id := fmt.Sprintf("listener/%s/%s/%d", stable(listener.Protocol), stable(listener.Address), listener.Port)
+		id := fmt.Sprintf("listener/%s/%s/%d", stable(listener.Protocol), stableAddress(listener.Address), listener.Port)
 		name := fmt.Sprintf("%s %s:%d", strings.ToUpper(listener.Protocol), listener.Address, listener.Port)
 		addAsset(id, name, "listening-service", "socket-listener", map[string]string{
 			"protocol": listener.Protocol,
@@ -153,6 +156,19 @@ func stable(value string) string {
 	return strings.Trim(b.String(), "-")
 }
 
+// stableIP encodes canonical IP bytes to avoid ambiguous IPv6 identifiers.
+func stableIP(value string) string {
+	addr, err := netip.ParseAddr(value)
+	if err != nil { return stable(value) }
+	if addr.Is4() { b := addr.As4(); return "v4-" + hex.EncodeToString(b[:]) }
+	b := addr.As16(); return "v6-" + hex.EncodeToString(b[:])
+}
+
+func stableAddress(value string) string {
+	if addr, err := netip.ParseAddr(value); err == nil { return stableIP(addr.String()) }
+	return stable(value)
+}
+
 // AssetIDs returns stable identifiers users can select as graph objectives.
 func AssetIDs(inv Inventory) []string {
 	ids := []string{"host/" + stable(inv.Hostname)}
@@ -160,7 +176,7 @@ func AssetIDs(inv Inventory) []string {
 		ids = append(ids, "interface/"+stable(iface.Name))
 		for _, address := range iface.Addresses {
 			if ip, _, err := net.ParseCIDR(address); err == nil {
-				ids = append(ids, "ip/"+stable(ip.String()))
+				ids = append(ids, "ip/"+stableIP(ip.String()))
 			}
 		}
 	}
@@ -168,7 +184,7 @@ func AssetIDs(inv Inventory) []string {
 		ids = append(ids, "route/"+strconv.Itoa(index)+"/"+stable(route.Destination))
 	}
 	for _, listener := range inv.Listeners {
-		ids = append(ids, fmt.Sprintf("listener/%s/%s/%d", stable(listener.Protocol), stable(listener.Address), listener.Port))
+		ids = append(ids, fmt.Sprintf("listener/%s/%s/%d", stable(listener.Protocol), stableAddress(listener.Address), listener.Port))
 	}
 	for _, process := range inv.Processes {
 		ids = append(ids, fmt.Sprintf("process/%d", process.PID))
