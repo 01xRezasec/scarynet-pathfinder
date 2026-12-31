@@ -126,3 +126,26 @@ func TestRunMarksDepthLimit(t *testing.T) {
 		t.Fatal("expected depth limit to mark analysis as truncated")
 	}
 }
+
+func TestStructuralInventoryLinksAreNotAttackPaths(t *testing.T) {
+	doc := model.Document{
+		Engagement: model.Engagement{Name: "inventory"},
+		Assets: []model.Asset{
+			{ID: "host", Name: "Host", Criticality: 1},
+			{ID: "listener", Name: "HTTPS Listener", Criticality: 4},
+		},
+		Relationships: []model.Relationship{
+			{From: "host", To: "listener", Kind: "hosts-listener", Confidence: 100, Evidence: []string{"EV-1"}, Structural: true},
+		},
+		EntryPoints: []string{"host"},
+		Objectives: []string{"listener"},
+	}
+	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
+	if err != nil { t.Fatal(err) }
+	if len(got.Paths) != 0 || len(got.Unreachable) != 1 {
+		t.Fatalf("structural relation incorrectly became an attack path: %+v", got)
+	}
+	if got.Relationships != 1 {
+		t.Fatalf("structural link should remain visible in graph stats, got %d", got.Relationships)
+	}
+}
