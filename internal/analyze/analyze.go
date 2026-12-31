@@ -32,10 +32,10 @@ type Path struct {
 }
 
 type Result struct {
-	Engagement    string
-	Paths         []Path
+	Engagement     string
+	Paths          []Path
 	AlreadyReached []string
-	Unreachable   []string
+	Unreachable    []string
 	NodeLabels    map[string]string
 	Nodes         int
 	Relationships int
