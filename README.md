@@ -10,7 +10,7 @@ ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements.
 - Read-only local Linux inventory: host, OS/kernel, interfaces, addresses, routes, listening sockets, and visible processes.
 - Asset normalization with stable IDs, source, collector, method, and observation timestamp.
 - Evidence records for observed host, interface, IP, route, listener, and process metadata.
-- Structural topology relationships kept separate from access/attack-path relationships.
+- Structural, observational, and explicitly path-eligible access relationships kept separate.
 - Evidence-backed graph input for infrastructure and human/service identities.
 - Bounded candidate-path analysis with confidence, priority, evidence, and HTML/JSON/text reports.
 
@@ -44,7 +44,7 @@ This collector inventories only the machine on which it runs. It is not an organ
 
 Each traversable relationship has confidence from 1–100 and at least one evidence reference. Path confidence is the compounded product of edge confidence values. Priority is a sorting score derived from objective criticality and path confidence; neither is a probability of compromise.
 
-Structural relationships remain visible in graph statistics but are never traversed as attack paths. PathFinder does not infer vulnerabilities or prove exploitability. Validate every transition during the authorized engagement.
+Only relationships explicitly marked `path_eligible: true` can be traversed as candidate attack-path edges. Structural and unclassified observational relationships remain visible in graph statistics but are never traversed. PathFinder does not infer vulnerabilities or prove exploitability. Validate every transition during the authorized engagement.
 
 ## Seed-based organization discovery
 
