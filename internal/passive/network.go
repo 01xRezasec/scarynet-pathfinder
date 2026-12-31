@@ -66,11 +66,11 @@ type ripeResponse struct {
 func DiscoverNetwork(ctx context.Context, items []seedpkg.Item) (NetworkResult, error) {
 	result := NetworkResult{
 		SchemaVersion: "1",
-		Collector: "public-rdap+ripe-stat",
-		StartedAt: time.Now().UTC(),
+		Collector:     "public-rdap+ripe-stat",
+		StartedAt:     time.Now().UTC(),
 		ApprovedSeeds: []string{},
-		Assets: []NetworkAsset{},
-		Warnings: []string{},
+		Assets:        []NetworkAsset{},
+		Warnings:      []string{},
 	}
 	client := &http.Client{Timeout: 20 * time.Second}
 	seen := map[string]bool{}
@@ -89,8 +89,12 @@ func DiscoverNetwork(ctx context.Context, items []seedpkg.Item) (NetworkResult, 
 		result.ApprovedSeeds = append(result.ApprovedSeeds, key)
 		now := time.Now().UTC()
 		result.Assets = append(result.Assets, NetworkAsset{
-			Value: item.Normalized, Kind: item.Kind, Source: "operator-approved-scope",
-			ObservedAt: now, Confidence: 100, Disposition: "observed-in-approved-scope",
+			Value:       item.Normalized,
+			Kind:        item.Kind,
+			Source:      "operator-approved-scope",
+			ObservedAt:  now,
+			Confidence:  100,
+			Disposition: "observed-in-approved-scope",
 		})
 		switch item.Kind {
 		case "ip":
@@ -137,8 +141,12 @@ func enrichRDAP(ctx context.Context, client *http.Client, address string, result
 	}
 	attrs := map[string]string{}
 	for key, value := range map[string]string{
-		"name": record.Name, "handle": record.Handle, "start_address": record.StartAddress,
-		"end_address": record.EndAddress, "country": record.Country, "network_type": record.Type,
+		"name":          record.Name,
+		"handle":        record.Handle,
+		"start_address": record.StartAddress,
+		"end_address":   record.EndAddress,
+		"country":       record.Country,
+		"network_type":  record.Type,
 	} {
 		if strings.TrimSpace(value) != "" {
 			attrs[key] = value
@@ -146,9 +154,13 @@ func enrichRDAP(ctx context.Context, client *http.Client, address string, result
 	}
 	if len(attrs) > 0 {
 		result.Assets = append(result.Assets, NetworkAsset{
-			Value: address, Kind: "rdap-network-context", Source: "RDAP",
-			ObservedAt: time.Now().UTC(), Confidence: 80,
-			Disposition: "correlated-registration-data-not-ownership-proof", Attributes: attrs,
+			Value:       address,
+			Kind:        "rdap-network-context",
+			Source:      "RDAP",
+			ObservedAt:  time.Now().UTC(),
+			Confidence:  80,
+			Disposition: "correlated-registration-data-not-ownership-proof",
+			Attributes:  attrs,
 		})
 	}
 	return nil
@@ -188,10 +200,13 @@ func discoverASNPrefixes(ctx context.Context, client *http.Client, asn string, r
 			break
 		}
 		result.Assets = append(result.Assets, NetworkAsset{
-			Value: value, Kind: "announced-prefix", Source: "RIPEstat announced-prefixes",
-			ObservedAt: time.Now().UTC(), Confidence: 70,
+			Value:       value,
+			Kind:        "announced-prefix",
+			Source:      "RIPEstat announced-prefixes",
+			ObservedAt:  time.Now().UTC(),
+			Confidence:  70,
 			Disposition: "correlated-third-party-review-required",
-			Attributes: map[string]string{"origin_asn": asn, "ownership": "unverified"},
+			Attributes:  map[string]string{"origin_asn": asn, "ownership": "unverified"},
 		})
 	}
 	return nil
