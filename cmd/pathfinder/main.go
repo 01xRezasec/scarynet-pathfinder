@@ -63,7 +63,7 @@ func runSeedNormalize(args []string) {
 	fatalIf(err)
 	data, err := json.MarshalIndent(doc, "", "  ")
 	fatalIf(err)
-	writeOutput(*outPath, append(data, '\\n'))
+	writeOutput(*outPath, append(data, '\n'))
 }
 
 func runDiscover(args []string) {
