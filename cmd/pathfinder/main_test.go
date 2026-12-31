@@ -121,13 +121,13 @@ func TestCLIEndToEndEvidenceImportAndReports(t *testing.T) {
 	if err := json.Unmarshal(reportBytes, &report); err != nil {
 		t.Fatal(err)
 	}
-	paths, ok := report["paths"].([]any)
+	paths, ok := report["Paths"].([]any)
 	if !ok || len(paths) != 1 {
 		t.Fatalf("expected exactly one candidate path, got %#v", report["paths"])
 	}
 	path := paths[0].(map[string]any)
-	steps := path["steps"].([]any)
-	if len(steps) != 1 || steps[0].(map[string]any)["kind"] != "authenticated-session" {
+	steps := path["Steps"].([]any)
+	if len(steps) != 1 || steps[0].(map[string]any)["Kind"] != "authenticated-session" {
 		t.Fatalf("correlation-only edge was incorrectly traversed: %#v", steps)
 	}
 
