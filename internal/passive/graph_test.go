@@ -72,10 +72,10 @@ func TestBuildGraphKeepsDNSEvidenceSpecificToEachHostname(t *testing.T) {
 
 func TestBuildGraphRejectsHostnameOutsideApprovedDomains(t *testing.T) {
 	result := Result{
-		SchemaVersion:  "1",
-		Collector:      "public-ct+dns",
+		SchemaVersion:   "1",
+		Collector:       "public-ct+dns",
 		ApprovedDomains: []string{"example.com"},
-		Assets: []Asset{{Hostname: "not-example.net", Confidence: 90}},
+		Assets:          []Asset{{Hostname: "not-example.net", Confidence: 90}},
 	}
 	if _, err := BuildGraph(result, "test", "hostname/not-example.net", "hostname/not-example.net"); err == nil {
 		t.Fatal("expected out-of-scope hostname to be rejected")

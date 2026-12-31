@@ -29,13 +29,13 @@ type Asset struct {
 }
 
 type Result struct {
-	SchemaVersion  string    `json:"schema_version"`
-	Collector      string    `json:"collector"`
-	ApprovedDomains []string `json:"approved_domains"`
-	StartedAt     time.Time `json:"started_at"`
-	CompletedAt   time.Time `json:"completed_at"`
-	Assets        []Asset   `json:"assets"`
-	Warnings      []string  `json:"warnings,omitempty"`
+	SchemaVersion   string    `json:"schema_version"`
+	Collector       string    `json:"collector"`
+	ApprovedDomains []string  `json:"approved_domains"`
+	StartedAt       time.Time `json:"started_at"`
+	CompletedAt     time.Time `json:"completed_at"`
+	Assets          []Asset   `json:"assets"`
+	Warnings        []string  `json:"warnings,omitempty"`
 }
 
 type certificateRecord struct {
