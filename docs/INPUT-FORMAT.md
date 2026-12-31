@@ -11,7 +11,7 @@ PathFinder consumes exactly one JSON document. Unknown fields and trailing JSON 
 - `entry_points`: authorized assessment starting nodes.
 - `objectives`: agreed assessment objectives.
 
-Assets may include `provenance` fields: source, observation time, collector, and collection method. Relationships may set `structural: true` for topology/containment links. Structural relationships remain in graph counts but are excluded from candidate attack-path traversal. Omitted `structural` means the relationship is traversable and should only be used when it represents an evidence-backed access transition.
+Assets may include `provenance` fields: source, observation time, collector, and collection method. Relationships use explicit traversal classification. Set `structural: true` for topology/containment observations; set `path_eligible: true` only when the relationship represents an evidence-backed access transition suitable for candidate-path analysis. A relationship cannot be both. Relationships with neither flag remain visible as observations but are not traversed. Structural and non-traversable relationships remain in graph counts. `path_eligible` is opt-in; omission never creates an attack-path edge.
 
 IDs must be unique across assets and identities. Relationship endpoints and entry/objective IDs must resolve to known nodes. Self-edges, duplicate relationships, duplicate entry points/objectives, and empty evidence references are rejected. When an evidence array is supplied, every relationship evidence reference must resolve to a record in that array.
 
