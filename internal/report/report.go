@@ -97,26 +97,47 @@ ul{padding-left:20px}li{margin:6px 0}.foot{color:var(--muted);font-size:12px;mar
 </ul></div></section>
 <footer class="foot">ScaryNet · Think. Build. Secure. · Reza Mahmoudi · scarynet3@gmail.com</footer>
 </main></body></html>`
-	funcs := template.FuncMap{"plusOne": func(v int) int { return v + 1 }, "or": func(a, b string) string { if a != "" { return a }; return b }}
+	funcs := template.FuncMap{
+		"plusOne": func(v int) int {
+			return v + 1
+		},
+		"or": func(a, b string) string {
+			if a != "" {
+				return a
+			}
+			return b
+		},
+	}
 	t, err := template.New("report").Funcs(funcs).Parse(page)
-	if err != nil { return nil, err }
+	if err != nil {
+		return nil, err
+	}
 	type view struct {
 		model.Document
 		Result analyze.Result
 		Labels map[string]string
 	}
-	sort.SliceStable(doc.Evidence, func(i,j int) bool { return doc.Evidence[i].ID < doc.Evidence[j].ID })
+	sort.SliceStable(doc.Evidence, func(i, j int) bool {
+		return doc.Evidence[i].ID < doc.Evidence[j].ID
+	})
 	var b bytes.Buffer
-	if err := t.Execute(&b, view{Document: doc, Result: result, Labels: result.NodeLabels}); err != nil { return nil, err }
+	if err := t.Execute(&b, view{Document: doc, Result: result, Labels: result.NodeLabels}); err != nil {
+		return nil, err
+	}
 	return b.Bytes(), nil
 }
 
 func label(labels map[string]string, id string) string {
-	if value, ok := labels[id]; ok { return value }
+	if value, ok := labels[id]; ok {
+		return value
+	}
 	return id
 }
+
 func formatRoute(labels map[string]string, nodes []string) string {
 	parts := make([]string, 0, len(nodes))
-	for _, id := range nodes { parts = append(parts, label(labels, id)) }
+	for _, id := range nodes {
+		parts = append(parts, label(labels, id))
+	}
 	return strings.Join(parts, " -> ")
 }
