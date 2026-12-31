@@ -22,7 +22,7 @@ func TestDiscoverRestrictsCTNamesToApprovedDomain(t *testing.T) {
 		if r.URL.Query().Get("output") != "json" || r.URL.Query().Get("q") != "%.example.com" {
 			t.Fatalf("unexpected CT query: %s", r.URL.RawQuery)
 		}
-		_, _ = w.Write([]byte(`[{"name_value":"api.example.com\nnot-example.com\n*.dev.example.com"}]`))
+		_, _ = w.Write([]byte(`[{"name_value":"example.com\napi.example.com\nnot-example.com\n*.dev.example.com"}]`))
 	}))
 	defer server.Close()
 	result, err := discover(context.Background(), []string{"example.com"}, server.Client(), server.URL, fakeResolver{})
@@ -62,5 +62,19 @@ func TestDiscoverRequiresApprovedDomain(t *testing.T) {
 	_, err := discover(context.Background(), nil, http.DefaultClient, "https://ct.invalid/", fakeResolver{})
 	if err == nil {
 		t.Fatal("expected empty scope error")
+	}
+}
+
+func TestDiscoverDoesNotAssumeApexWasObserved(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[{"name_value":"api.example.com"}]`))
+	}))
+	defer server.Close()
+	result, err := discover(context.Background(), []string{"example.com"}, server.Client(), server.URL, fakeResolver{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.Assets) != 1 || result.Assets[0].Hostname != "api.example.com" {
+		t.Fatalf("collector must report only names actually returned by CT, got %#v", result.Assets)
 	}
 }

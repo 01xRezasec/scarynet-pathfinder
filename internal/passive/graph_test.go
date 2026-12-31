@@ -20,7 +20,7 @@ func TestBuildGraphKeepsDNSLinksStructural(t *testing.T) {
 	if err := input.Validate(doc); err != nil {
 		t.Fatalf("graph must validate: %v", err)
 	}
-	if len(doc.Assets) != 3 || len(doc.Evidence) != 3 || len(doc.Relationships) != 1 {
+	if len(doc.Assets) != 3 || len(doc.Evidence) != 4 || len(doc.Relationships) != 1 {
 		t.Fatalf("unexpected graph shape: assets=%d evidence=%d edges=%d", len(doc.Assets), len(doc.Evidence), len(doc.Relationships))
 	}
 	for _, edge := range doc.Relationships {
@@ -38,5 +38,34 @@ func TestBuildGraphRejectsUnknownSelectionsAndInvalidAddresses(t *testing.T) {
 	result.Assets[0].Addresses = []string{"not-an-ip"}
 	if _, err := BuildGraph(result, "test", "hostname/example.com", "hostname/example.com"); err == nil {
 		t.Fatal("expected invalid address to fail")
+	}
+}
+
+func TestBuildGraphKeepsDNSEvidenceSpecificToEachHostname(t *testing.T) {
+	observed := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	result := Result{SchemaVersion: "1", Collector: "public-ct+dns", CompletedAt: observed, Assets: []Asset{
+		{Hostname: "one.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95},
+		{Hostname: "two.example.com", Addresses: []string{"192.0.2.10"}, Source: "CT", ObservedAt: observed, Confidence: 95},
+	}}
+	doc, err := BuildGraph(result, "test", "hostname/one.example.com", "ip/v4-c000020a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Relationships) != 2 {
+		t.Fatalf("expected two hostname-to-IP relationships, got %d", len(doc.Relationships))
+	}
+	seenSubjects := map[string]bool{}
+	for _, edge := range doc.Relationships {
+		if len(edge.Evidence) != 1 {
+			t.Fatalf("expected one edge-specific evidence reference: %+v", edge)
+		}
+		for _, evidence := range doc.Evidence {
+			if evidence.ID == edge.Evidence[0] {
+				seenSubjects[evidence.Subject] = true
+			}
+		}
+	}
+	if !seenSubjects["one.example.com"] || !seenSubjects["two.example.com"] {
+		t.Fatalf("DNS relationship evidence must identify each hostname, got %#v", seenSubjects)
 	}
 }

@@ -108,12 +108,22 @@ func BuildGraph(result Result, engagement, entryPoint, objective string) (model.
 				continue
 			}
 			relationships[edgeKey] = true
+			edgeEvidenceID := "ev/dns/" + stableID(hostID) + "/" + stableID(ipID)
+			doc.Evidence = append(doc.Evidence, model.Evidence{
+				ID:         edgeEvidenceID,
+				Kind:       "dns-resolution-observation",
+				Source:     "DNS resolution",
+				ObservedAt: observed.ObservedAt,
+				Collector:  result.Collector,
+				Subject:    host,
+				Attributes: map[string]string{"address": addr.String()},
+			})
 			doc.Relationships = append(doc.Relationships, model.Relationship{
 				From:       hostID,
 				To:         ipID,
 				Kind:       "resolves-to",
 				Confidence: observed.Confidence,
-				Evidence:   []string{"ev/" + stableID(ipID)},
+				Evidence:   []string{edgeEvidenceID},
 				Notes:      "DNS observation only; not evidence of access, control, or an attack transition.",
 				Structural: true,
 			})

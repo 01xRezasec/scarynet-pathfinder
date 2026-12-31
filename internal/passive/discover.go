@@ -109,7 +109,7 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 			result.Warnings = append(result.Warnings, domain+": invalid CT response: "+err.Error())
 			continue
 		}
-		names := map[string]bool{domain: true}
+		names := map[string]bool{}
 		for _, record := range records {
 			for _, candidate := range append(strings.Split(record.NameValue, "\n"), record.CommonName) {
 				name := strings.TrimPrefix(strings.TrimSuffix(strings.ToLower(strings.TrimSpace(candidate)), "."), "*.")
@@ -153,8 +153,8 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 	}
 	result.CompletedAt = time.Now().UTC()
 	sort.Slice(result.Assets, func(i, j int) bool { return result.Assets[i].Hostname < result.Assets[j].Hostname })
-	if len(result.Assets) == 0 && len(result.Warnings) > 0 {
-		return result, fmt.Errorf("passive discovery produced no assets; see warnings")
+	if len(result.Assets) == 0 {
+		return result, fmt.Errorf("passive discovery produced no in-scope certificate names; check CT availability and review warnings")
 	}
 	return result, nil
 }

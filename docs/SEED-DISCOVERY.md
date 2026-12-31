@@ -8,7 +8,7 @@ PathFinder accepts heterogeneous seed inputs, but this collector queries only do
 pathfinder passive-discover --input seeds.txt --scope scope.json --output passive-inventory.json
 ```
 
-The collector queries public Certificate Transparency records and resolves returned names through DNS. It does not scan ports, probe services, authenticate, exploit, or connect to discovered hosts. CT presence is evidence that a name appeared in a certificate, not proof that the organization owns or controls the hostname or its resolved infrastructure. Hosting providers and other third parties must be reviewed separately.
+The collector queries public Certificate Transparency records and resolves only names actually returned by that source through DNS. It does not assume the apex domain was observed when the CT response contains only subdomains. It does not scan ports, probe services, authenticate, exploit, or connect to discovered hosts. CT presence is evidence that a name appeared in a certificate, not proof that the organization owns or controls the hostname or its resolved infrastructure. Hosting providers and other third parties must be reviewed separately.
 
 ## Import observations into the graph
 
