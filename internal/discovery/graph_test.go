@@ -10,7 +10,7 @@ func TestBuildGraphPreservesProvenanceAndStructuralLinks(t *testing.T) {
 		SchemaVersion: "1", Collector: "test-local", CollectedAt: time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
 		Hostname: "lab-host", Platform: "Debian", Architecture: "amd64",
 		Interfaces: []Interface{{Name: "eth0", Addresses: []string{"192.0.2.10/24"}}},
-		Routes: []Route{}, Listeners: []Listener{{Protocol: "tcp", Address: "0.0.0.0", Port: 443, State: "LISTEN"}},
+		Routes:     []Route{}, Listeners: []Listener{{Protocol: "tcp", Address: "0.0.0.0", Port: 443, State: "LISTEN"}},
 		Processes: []Process{{PID: 10, Name: "nginx"}},
 	}
 	objective := "listener/tcp/0.0.0.0/443"
