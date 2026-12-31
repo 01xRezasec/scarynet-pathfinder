@@ -22,9 +22,13 @@ func TestHTMLIncludesInventoryEvidenceAndRelationships(t *testing.T) {
 	}
 	result := analyze.Result{Engagement: "Test engagement", NodeLabels: map[string]string{"host/test": "test-host"}, Nodes: 1, Relationships: 1}
 	html, err := HTML(doc, result)
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	out := string(html)
 	for _, want := range []string{"Asset inventory", "Evidence register", "Relationship map", "test-host", "test-collector", "local-only", "Structural"} {
-		if !strings.Contains(out, want) { t.Errorf("HTML report missing %q", want) }
+		if !strings.Contains(out, want) {
+			t.Errorf("HTML report missing %q", want)
+		}
 	}
 }
