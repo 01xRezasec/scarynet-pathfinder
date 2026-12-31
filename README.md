@@ -56,7 +56,17 @@ pathfinder seed-normalize --input examples/seeds.example.txt --scope examples/se
 
 This first stage classifies and scope-checks seeds only; it does not make network requests. An organization name alone never authorizes discovery. Only explicitly approved domains, IPs, CIDRs, and ASNs are eligible for future passive collection. See [Seed-based discovery input](docs/SEED-DISCOVERY.md).
 
-## Quick start
+
+### Passive network discovery
+
+For explicitly approved network seeds, collect public registration and routing context:
+
+```sh
+pathfinder network-discover --input network-seeds.txt --scope scope.json --output network-inventory.json
+```
+
+The collector uses RDAP for IP/CIDR context and public announced-prefix data for approved ASNs. It never enumerates CIDR hosts or probes discovered networks. ASN-announced prefixes remain correlated candidates requiring separate ownership and scope review; they are not automatically authorized targets. Details: [Passive network discovery](docs/SEED-DISCOVERY.md).
+\n## Quick start
 
 ```sh
 go test ./...
