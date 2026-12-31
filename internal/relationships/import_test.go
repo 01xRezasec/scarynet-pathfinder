@@ -16,8 +16,8 @@ import (
 func fixture() model.Document {
 	return model.Document{
 		Version: "1", Engagement: model.Engagement{Name: "test"},
-		Assets: []model.Asset{{ID: "edge", Name: "edge", Criticality: 2}},
-		Identities: []model.Identity{{ID: "identity", Name: "identity", Kind: "human"}},
+		Assets:        []model.Asset{{ID: "edge", Name: "edge", Criticality: 2}},
+		Identities:    []model.Identity{{ID: "identity", Name: "identity", Kind: "human"}},
 		Relationships: []model.Relationship{}, Evidence: []model.Evidence{},
 		EntryPoints: []string{"edge"}, Objectives: []string{"identity"},
 	}
@@ -31,7 +31,7 @@ func assertionBundle(content []byte, classification, status, kind, evidenceKind 
 			From: "edge", To: "identity", Kind: kind, Classification: classification,
 			Confidence: 95, Status: status, Method: "controlled test and audit correlation",
 			Reviewer: "assessor-1", Source: "sanitized audit export",
-			ObservedAt: time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
+			ObservedAt:   time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC),
 			EvidenceKind: evidenceKind, Artifact: "audit.txt", SHA256: hex.EncodeToString(sum[:]),
 		}},
 	}
