@@ -32,3 +32,18 @@ func TestHTMLIncludesInventoryEvidenceAndRelationships(t *testing.T) {
 		}
 	}
 }
+
+func TestTextReportsAlreadyReachedObjectiveWithoutCallingItAttackPath(t *testing.T) {
+	result := analyze.Result{
+		Engagement:     "Local inventory",
+		NodeLabels:     map[string]string{"host/test": "test-host"},
+		AlreadyReached: []string{"host/test"},
+	}
+	out := Text(result)
+	if strings.Contains(out, "Candidate paths: 1") {
+		t.Fatal("already-reached objective must not be counted as a candidate path")
+	}
+	if !strings.Contains(out, "Objectives already at an entry point") {
+		t.Fatal("text report must explain the already-reached objective")
+	}
+}
