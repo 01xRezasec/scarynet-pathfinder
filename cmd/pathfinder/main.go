@@ -184,7 +184,9 @@ func runImportPassive(args []string) {
 	objective := fs.String("objective", "", "Objective asset ID (hostname/... or ip/...)")
 	name := fs.String("name", "Passive external exposure review", "Engagement name")
 	_ = fs.Parse(args)
-	if *inPath == "" || *entryPoint == "" || *objective == "" { fatalIf(fmt.Errorf("--input, --entry-point and --objective are required")) }
+	if *inPath == "" || *entryPoint == "" || *objective == "" {
+		fatalIf(fmt.Errorf("--input, --entry-point and --objective are required"))
+	}
 	raw, err := os.ReadFile(*inPath)
 	fatalIf(err)
 	var result passive.Result
@@ -193,7 +195,7 @@ func runImportPassive(args []string) {
 	fatalIf(err)
 	data, err := json.MarshalIndent(doc, "", "  ")
 	fatalIf(err)
-	writeOutput(*outPath, append(data, '\\n'))
+	writeOutput(*outPath, append(data, '\n'))
 }
 
 func runAnalyze(args []string) {
