@@ -4,6 +4,7 @@ import "time"
 
 type Document struct {
 	Version       string         `json:"version"`
+	Collection    Collection     `json:"collection,omitempty"`
 	Engagement    Engagement     `json:"engagement"`
 	Assets        []Asset        `json:"assets"`
 	Identities    []Identity     `json:"identities"`
@@ -11,6 +12,12 @@ type Document struct {
 	Relationships []Relationship `json:"relationships"`
 	EntryPoints   []string       `json:"entry_points"`
 	Objectives    []string       `json:"objectives"`
+}
+
+type Collection struct {
+	Collector   string    `json:"collector,omitempty"`
+	CollectedAt time.Time `json:"collected_at,omitempty"`
+	Limitations []string  `json:"limitations,omitempty"`
 }
 
 type Engagement struct {
