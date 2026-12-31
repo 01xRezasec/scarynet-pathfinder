@@ -38,7 +38,7 @@ func TestBuildGraphPreservesProvenanceAndStructuralLinks(t *testing.T) {
 
 func TestIPv6AssetIDsAreUnambiguous(t *testing.T) {
 	inv := Inventory{
-		Hostname: "ipv6-lab",
+		Hostname:   "ipv6-lab",
 		Interfaces: []Interface{{Name: "lo", Addresses: []string{"::1/128", "1.0.0.0/32", "fe80::215:5dff:feb5:437d/64"}}},
 	}
 	ids := AssetIDs(inv)
