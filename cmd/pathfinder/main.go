@@ -38,6 +38,8 @@ func main() {
 		runPassiveDiscover(os.Args[2:])
 	case "import-inventory":
 		runImportInventory(os.Args[2:])
+	case "import-passive":
+		runImportPassive(os.Args[2:])
 	case "inventory-assets":
 		runInventoryAssets(os.Args[2:])
 	case "analyze":
@@ -174,6 +176,26 @@ func runImportInventory(args []string) {
 	writeOutput(*outPath, append(data, '\n'))
 }
 
+func runImportPassive(args []string) {
+	fs := flag.NewFlagSet("import-passive", flag.ExitOnError)
+	inPath := fs.String("input", "", "Path to passive discovery JSON")
+	outPath := fs.String("output", "engagement.json", "Graph document output")
+	entryPoint := fs.String("entry-point", "", "Entry hostname ID (hostname/example.com)")
+	objective := fs.String("objective", "", "Objective asset ID (hostname/... or ip/...)")
+	name := fs.String("name", "Passive external exposure review", "Engagement name")
+	_ = fs.Parse(args)
+	if *inPath == "" || *entryPoint == "" || *objective == "" { fatalIf(fmt.Errorf("--input, --entry-point and --objective are required")) }
+	raw, err := os.ReadFile(*inPath)
+	fatalIf(err)
+	var result passive.Result
+	fatalIf(json.Unmarshal(raw, &result))
+	doc, err := passive.BuildGraph(result, *name, *entryPoint, *objective)
+	fatalIf(err)
+	data, err := json.MarshalIndent(doc, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\\n'))
+}
+
 func runAnalyze(args []string) {
 	fs := flag.NewFlagSet("analyze", flag.ExitOnError)
 	inPath := fs.String("input", "", "Path to engagement JSON")
@@ -228,6 +250,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder import-passive --input passive-inventory.json --entry-point hostname/example.com --objective ip/v4-c000020a [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder analyze --input engagement.json [--format text|json|html] [--output file]")
 }
 
