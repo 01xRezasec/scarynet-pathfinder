@@ -5,10 +5,10 @@ import "testing"
 func TestNormalizeMixedSeedsAndScope(t *testing.T) {
 	scope := Scope{
 		Organization: "Example Corp",
-		Domains: []string{"example.com"},
-		IPs: []string{"203.0.113.10"},
-		CIDRs: []string{"198.51.100.0/24"},
-		ASNs: []string{"AS64500"},
+		Domains:      []string{"example.com"},
+		IPs:          []string{"203.0.113.10"},
+		CIDRs:        []string{"198.51.100.0/24"},
+		ASNs:         []string{"AS64500"},
 	}
 	doc, err := Normalize([]string{
 		"dev.example.com",
@@ -19,21 +19,33 @@ func TestNormalizeMixedSeedsAndScope(t *testing.T) {
 		"Example Corp",
 		"outside.example.net",
 	}, scope)
-	if err != nil { t.Fatal(err) }
-	if len(doc.Seeds) != 7 { t.Fatalf("expected 7 unique seeds, got %d", len(doc.Seeds)) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Seeds) != 7 {
+		t.Fatalf("expected 7 unique seeds, got %d", len(doc.Seeds))
+	}
 	for i := 0; i < 5; i++ {
-		if !doc.Seeds[i].InScope { t.Errorf("seed %q should be in scope: %+v", doc.Seeds[i].Input, doc.Seeds[i]) }
+		if !doc.Seeds[i].InScope {
+			t.Errorf("seed %q should be in scope: %+v", doc.Seeds[i].Input, doc.Seeds[i])
+		}
 	}
 	if doc.Seeds[5].InScope || doc.Seeds[5].Disposition != "requires-verified-scope" {
 		t.Errorf("organization label must not authorize discovery: %+v", doc.Seeds[5])
 	}
-	if doc.Seeds[6].InScope { t.Errorf("unapproved domain unexpectedly in scope: %+v", doc.Seeds[6]) }
+	if doc.Seeds[6].InScope {
+		t.Errorf("unapproved domain unexpectedly in scope: %+v", doc.Seeds[6])
+	}
 }
 
 func TestDomainBoundaryDoesNotAcceptLookalike(t *testing.T) {
 	doc, err := Normalize([]string{"example.com.attacker.net"}, Scope{Domains: []string{"example.com"}})
-	if err != nil { t.Fatal(err) }
-	if doc.Seeds[0].InScope { t.Fatal("lookalike domain was incorrectly accepted") }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if doc.Seeds[0].InScope {
+		t.Fatal("lookalike domain was incorrectly accepted")
+	}
 }
 
 func TestRejectMalformedURL(t *testing.T) {
@@ -44,6 +56,10 @@ func TestRejectMalformedURL(t *testing.T) {
 
 func TestDeduplicatesNormalizedSeeds(t *testing.T) {
 	doc, err := Normalize([]string{"EXAMPLE.com", "example.com."}, Scope{Domains: []string{"example.com"}})
-	if err != nil { t.Fatal(err) }
-	if len(doc.Seeds) != 1 { t.Fatalf("expected one normalized seed, got %d", len(doc.Seeds)) }
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Seeds) != 1 {
+		t.Fatalf("expected one normalized seed, got %d", len(doc.Seeds))
+	}
 }
