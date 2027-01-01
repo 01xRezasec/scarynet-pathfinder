@@ -19,11 +19,11 @@ type DomainObservation struct {
 	Collector     string    `json:"collector"`
 	Domain        string    `json:"domain"`
 	ObservedAt    time.Time `json:"observed_at"`
-	DNS           DNSObservation `json:"dns"`
-	TLS           *TLSObservation `json:"tls,omitempty"`
+	DNS           DNSObservation  `json:"dns"`
+	TLS           *TLSObservation  `json:"tls,omitempty"`
 	HTTP          *HTTPObservation `json:"http,omitempty"`
-	Warnings      []string  `json:"warnings,omitempty"`
-	Limitations   []string  `json:"limitations"`
+	Warnings      []string         `json:"warnings,omitempty"`
+	Limitations   []string         `json:"limitations"`
 }
 
 type DNSObservation struct {
@@ -68,7 +68,9 @@ func observeDomain(ctx context.Context, domain string, resolver domainResolver, 
 	now := time.Now().UTC()
 	result := DomainObservation{
 		SchemaVersion: "1", Collector: "approved-domain-dns-tls-http",
-		Domain: domain, ObservedAt: now, Warnings: []string{},
+		Domain:        domain,
+		ObservedAt:    now,
+		Warnings:      []string{},
 		Limitations: []string{
 			"One approved hostname only; no subdomain enumeration or network scanning.",
 			"DNS and hosting correlations do not establish asset ownership.",
