@@ -217,7 +217,7 @@ func runObserveDomain(args []string) {
 	}
 	data, err := json.MarshalIndent(observations, "", "  ")
 	fatalIf(err)
-	writeOutput(*outPath, append(data, '\\n'))
+	writeOutput(*outPath, append(data, '\n'))
 }
 
 func runNetworkDiscover(args []string) {
