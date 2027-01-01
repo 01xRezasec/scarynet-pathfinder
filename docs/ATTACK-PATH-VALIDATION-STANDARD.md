@@ -37,6 +37,8 @@ Every proposed transition should pass these gates before it is marked path-eligi
 | Validation | Was the interpretation checked using an authorized method? | Method, result, reviewer, validation timestamp |
 | Review | Can the reasoning be reproduced and appropriately challenged? | Independent review outcome when available; otherwise documented self-review, limitations, and reproducible evidence references |
 
+Here, **validation** means checking that the evidence supports the narrowly stated claim and that its interpretation is sound. It may be performed through authorized review of authoritative records and policies; it does not, by itself, require exercising the access capability. A **validated outcome** is a separate, stronger claim and requires a controlled, authorized demonstration of the stated action. Reports must not imply that a candidate transition was successfully exercised unless that demonstration occurred.
+
 A hash match proves that the referenced file has not changed relative to the recorded digest. It does not prove that the source is authentic, complete, accurate, current, or correctly interpreted.
 
 **Implementation boundary:** These gates define an assessment and review standard. The current PathFinder schema and importer do not mechanically enforce every gate or independently verify that each one has been satisfied. In particular, a successful import or an edge marked `path_eligible: true` is not, by itself, proof of authorization, evidence sufficiency, freshness, validation, or independent review. The assessor remains responsible for recording and reviewing those requirements.
