@@ -35,9 +35,11 @@ Every proposed transition should pass these gates before it is marked path-eligi
 | Evidence | Does the artifact directly support this exact transition? | Evidence kind, source, artifact path, SHA-256 |
 | Time | Is the evidence current for the assessment claim? | Source timestamp, collection timestamp, validity window if known |
 | Validation | Was the interpretation checked using an authorized method? | Method, result, reviewer, validation timestamp |
-| Review | Can another assessor reproduce the reasoning? | Independent review outcome or documented limitation |
+| Review | Can the reasoning be reproduced and appropriately challenged? | Independent review outcome when available; otherwise documented self-review, limitations, and reproducible evidence references |
 
 A hash match proves that the referenced file has not changed relative to the recorded digest. It does not prove that the source is authentic, complete, accurate, current, or correctly interpreted.
+
+**Implementation boundary:** These gates define an assessment and review standard. The current PathFinder schema and importer do not mechanically enforce every gate or independently verify that each one has been satisfied. In particular, a successful import or an edge marked `path_eligible: true` is not, by itself, proof of authorization, evidence sufficiency, freshness, validation, or independent review. The assessor remains responsible for recording and reviewing those requirements.
 
 ## 3. Separate facts, inferences, and transitions
 
@@ -120,7 +122,7 @@ Before accepting a candidate path into a report, confirm:
 - [ ] Every edge has evidence that directly supports its stated source, target, action, and conditions.
 - [ ] Evidence paths are controlled, artifacts are sanitized, and SHA-256 digests match.
 - [ ] Source and collection timestamps are recorded; freshness limitations are disclosed.
-- [ ] Validation method, outcome, and reviewer are recorded.
+- [ ] Validation method, outcome, and reviewer are recorded; independent review is documented when available, or a reproducible self-review and its limitations are recorded for solo engagements.
 - [ ] Confidence is explained and is not described as exploit probability.
 - [ ] Unvalidated assumptions and missing links are visible in the report.
 - [ ] The conclusion uses language appropriate to the evidence state.
