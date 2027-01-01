@@ -23,14 +23,20 @@ func TestImportDomainObservationsAddsEvidenceAndStructuralEdgesOnly(t *testing.T
 		HTTP: &HTTPObservation{StatusCode: 200, Protocol: "HTTP/2.0", Headers: map[string]string{"Server": "test"}},
 		Limitations: []string{"No exploitability assessed."},
 	}}
-	if err := ImportDomainObservations(&doc, observations); err != nil { t.Fatal(err) }
+	if err := ImportDomainObservations(&doc, observations); err != nil {
+		t.Fatal(err)
+	}
 	if len(doc.Assets) != 2 { t.Fatalf("assets = %d, want 2", len(doc.Assets)) }
 	if len(doc.Evidence) != 3 { t.Fatalf("evidence = %d, want 3", len(doc.Evidence)) }
 	if len(doc.Relationships) != 1 { t.Fatalf("relationships = %d, want 1", len(doc.Relationships)) }
 	edge := doc.Relationships[0]
-	if edge.Kind != "resolves-to" || !edge.Structural || edge.PathEligible { t.Fatalf("unsafe edge flags: %+v", edge) }
+	if edge.Kind != "resolves-to" || !edge.Structural || edge.PathEligible {
+		t.Fatalf("unsafe edge flags: %+v", edge)
+	}
 	for _, ev := range doc.Evidence {
-		if ev.Subject != "example.com" { t.Fatalf("unexpected evidence subject: %+v", ev) }
+		if ev.Subject != "example.com" {
+			t.Fatalf("unexpected evidence subject: %+v", ev)
+		}
 	}
 }
 
@@ -39,8 +45,12 @@ func TestImportDomainObservationsRejectsUnimportedDomain(t *testing.T) {
 	err := ImportDomainObservations(&doc, []DomainObservation{{
 		SchemaVersion: "1", Collector: "approved-domain-dns-tls-http", Domain: "outside.example", ObservedAt: time.Now().UTC(),
 	}})
-	if err == nil { t.Fatal("expected out-of-graph domain rejection") }
-	if len(doc.Assets) != 1 || len(doc.Evidence) != 0 { t.Fatal("graph mutated after rejected observation") }
+	if err == nil {
+		t.Fatal("expected out-of-graph domain rejection")
+	}
+	if len(doc.Assets) != 1 || len(doc.Evidence) != 0 {
+		t.Fatal("graph mutated after rejected observation")
+	}
 }
 
 func TestImportDomainObservationsRejectsInvalidAddressWithoutMutation(t *testing.T) {
@@ -49,6 +59,8 @@ func TestImportDomainObservationsRejectsInvalidAddressWithoutMutation(t *testing
 		SchemaVersion: "1", Collector: "approved-domain-dns-tls-http", Domain: "example.com", ObservedAt: time.Now().UTC(),
 		DNS: DNSObservation{Addresses: []string{"not-an-ip"}},
 	}})
-	if err == nil { t.Fatal("expected invalid address rejection") }
+	if err == nil {
+		t.Fatal("expected invalid address rejection")
+	}
 	if len(doc.Assets) != 1 || len(doc.Evidence) != 0 { t.Fatal("graph mutated after rejected observation") }
 }
