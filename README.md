@@ -65,7 +65,7 @@ For each explicitly approved domain, collect one bounded DNS, TLS, and HTTP obse
 pathfinder observe-domain --input seeds.txt --scope scope.json --output domain-observation.json
 ```
 
-This performs DNS resolution, one TLS handshake to TCP/443, and one HTTP HEAD request to the approved hostname. Redirects are not followed. It does not enumerate subdomains, scan ports, or assess application vulnerabilities. Certificate and hosting relationships are evidence of service configuration, not proof of asset ownership or an attack path.
+For a domain seed, this performs DNS resolution, one TLS handshake to TCP/443, and one HTTP HEAD request to the root path. For an HTTPS URL seed, DNS/TLS observations are scoped to its approved hostname and the HTTP HEAD request is sent to the exact normalized URL path and query. URL fragments are discarded, user information and non-default ports are rejected, and redirects are not followed. Multiple distinct URL paths are retained as separate observations. It does not enumerate subdomains, scan ports, or assess application vulnerabilities. Certificate and hosting relationships are evidence of service configuration, not proof of asset ownership or an attack path.
 
 ### Import approved-domain observations into an engagement graph
 
