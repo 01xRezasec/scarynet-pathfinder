@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"time"
@@ -194,22 +193,21 @@ func runObserveDomain(args []string) {
 		if !item.InScope {
 			continue
 		}
-		domain := ""
+		key := item.Normalized
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		var observation passive.DomainObservation
+		var observeErr error
 		switch item.Kind {
 		case "domain":
-			domain = item.Normalized
+			observation, observeErr = passive.ObserveDomain(ctx, item.Normalized)
 		case "url":
-			u, parseErr := url.Parse(item.Normalized)
-			fatalIf(parseErr)
-			domain = u.Hostname()
+			observation, observeErr = passive.ObserveURL(ctx, item.Normalized)
 		default:
 			continue
 		}
-		if seen[domain] {
-			continue
-		}
-		seen[domain] = true
-		observation, observeErr := passive.ObserveDomain(ctx, domain)
 		fatalIf(observeErr)
 		observations = append(observations, observation)
 	}
