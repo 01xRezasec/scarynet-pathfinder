@@ -3,7 +3,7 @@
 **Red Team Attack Path & Exposure Analyzer**  
 Think. Build. Secure.
 
-ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements. It collects bounded local inventory, preserves observation provenance, normalizes discovered objects into a graph, and analyzes evidence-backed access transitions.
+ScaryNet PathFinder is an offline-first CLI for authorized Red Team engagements. It collects bounded local inventory, preserves observation provenance, normalizes discovered objects into a graph, and analyzes evidence-backed access transitions. It deliberately separates structural correlations from traversable access relationships so candidate paths remain grounded in reviewed evidence.\n\n**Product overview:** [ScaryNet PathFinder — Product Overview](docs/PRODUCT-OVERVIEW.md) · **Website:** [PathFinder](https://01xrezasec.github.io/pathfinder.html) · **Release:** [v1.0.0 downloads](https://github.com/01xRezasec/scarynet-pathfinder/releases/tag/v1.0.0)
 
 ## Capabilities
 
