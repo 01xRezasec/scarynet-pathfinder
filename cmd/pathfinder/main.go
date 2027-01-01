@@ -328,7 +328,7 @@ func runImportObservations(args []string) {
 	fatalIf(input.Validate(doc))
 	data, err := json.MarshalIndent(doc, "", "  ")
 	fatalIf(err)
-	writeOutput(*outPath, append(data, '\\n'))
+	writeOutput(*outPath, append(data, '\n'))
 }
 
 func runImportRelationships(args []string) {
