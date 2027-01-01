@@ -38,6 +38,8 @@ func main() {
 		runSeedNormalize(os.Args[2:])
 	case "passive-discover":
 		runPassiveDiscover(os.Args[2:])
+	case "observe-domain":
+		runObserveDomain(os.Args[2:])
 	case "network-discover":
 		runNetworkDiscover(os.Args[2:])
 	case "import-inventory":
@@ -159,6 +161,63 @@ func runPassiveDiscover(args []string) {
 	fatalIf(err)
 	writeOutput(*outPath, append(data, '\n'))
 	fatalIf(discoverErr)
+}
+
+
+func runObserveDomain(args []string) {
+	fs := flag.NewFlagSet("observe-domain", flag.ExitOnError)
+	inPath := fs.String("input", "", "Text file containing explicitly approved domain or URL seeds")
+	scopePath := fs.String("scope", "", "JSON file containing explicitly approved scope")
+	outPath := fs.String("output", "domain-observation.json", "DNS/TLS/HTTP observation JSON output")
+	timeout := fs.Duration("timeout", 20*time.Second, "Overall observation timeout")
+	_ = fs.Parse(args)
+	if *inPath == "" || *scopePath == "" {
+		fatalIf(fmt.Errorf("--input and --scope are required; observations require explicit authorization scope"))
+	}
+	if *timeout < time.Second || *timeout > time.Minute {
+		fatalIf(fmt.Errorf("--timeout must be between 1s and 1m"))
+	}
+	values, err := seedpkg.LoadLines(*inPath)
+	fatalIf(err)
+	raw, err := os.ReadFile(*scopePath)
+	fatalIf(err)
+	var scope seedpkg.Scope
+	fatalIf(json.Unmarshal(raw, &scope))
+	normalized, err := seedpkg.Normalize(values, scope)
+	fatalIf(err)
+	seen := map[string]bool{}
+	observations := make([]passive.DomainObservation, 0, len(normalized.Seeds))
+	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
+	defer cancel()
+	for _, item := range normalized.Seeds {
+		if !item.InScope {
+			continue
+		}
+		domain := ""
+		switch item.Kind {
+		case "domain":
+			domain = item.Normalized
+		case "url":
+			u, parseErr := url.Parse(item.Normalized)
+			fatalIf(parseErr)
+			domain = u.Hostname()
+		default:
+			continue
+		}
+		if seen[domain] {
+			continue
+		}
+		seen[domain] = true
+		observation, observeErr := passive.ObserveDomain(ctx, domain)
+		fatalIf(observeErr)
+		observations = append(observations, observation)
+	}
+	if len(observations) == 0 {
+		fatalIf(fmt.Errorf("no explicitly approved in-scope domain or URL seed was provided"))
+	}
+	data, err := json.MarshalIndent(observations, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\\n'))
 }
 
 func runNetworkDiscover(args []string) {
@@ -320,6 +379,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  pathfinder discover [--output inventory.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder observe-domain --input seeds.txt --scope scope.json [--output observations.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-passive --input passive-inventory.json --entry-point hostname/example.com --objective ip/v4-c000020a [--network network-inventory.json] [--output engagement.json]")
