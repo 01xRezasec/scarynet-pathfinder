@@ -60,4 +60,3 @@ func TestObserveDomainRecordsDNSAndHTTPWithoutFollowingRedirects(t *testing.T) {
 		t.Fatalf("expected HSTS header to be recorded: %#v", result.HTTP.Headers)
 	}
 }
-

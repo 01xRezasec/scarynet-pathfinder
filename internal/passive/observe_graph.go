@@ -68,8 +68,8 @@ func ImportDomainObservations(doc *model.Document, observations []DomainObservat
 			if _, exists := assets[ipID]; !exists {
 				assets[ipID] = model.Asset{
 					ID: ipID, Name: addr.String(), Type: "ip-address", Criticality: 1,
-					External: true,
-					Notes: "Observed through DNS for an approved hostname. Address ownership and operational control are unverified.",
+					External:   true,
+					Notes:      "Observed through DNS for an approved hostname. Address ownership and operational control are unverified.",
 					Provenance: model.Provenance{Source: "DNS resolution", ObservedAt: observation.ObservedAt, Collector: observation.Collector, Method: "approved-domain-observation"},
 				}
 				doc.Assets = append(doc.Assets, assets[ipID])
@@ -80,12 +80,12 @@ func ImportDomainObservations(doc *model.Document, observations []DomainObservat
 				ObservedAt: observation.ObservedAt, Collector: observation.Collector,
 				Subject: domain, Attributes: map[string]string{"address": addr.String(), "ownership": "unverified"},
 			})
-			edgeKey := hostID+"\x00"+ipID+"\x00resolves-to"
+			edgeKey := hostID + "\x00" + ipID + "\x00resolves-to"
 			if !edgeIDs[edgeKey] {
 				doc.Relationships = append(doc.Relationships, model.Relationship{
 					From: hostID, To: ipID, Kind: "resolves-to", Confidence: 100,
-					Evidence: []string{evidenceID},
-					Notes: "Observed DNS resolution only. This structural relationship does not establish ownership, access, or an attack transition.",
+					Evidence:   []string{evidenceID},
+					Notes:      "Observed DNS resolution only. This structural relationship does not establish ownership, access, or an attack transition.",
 					Structural: true,
 				})
 				edgeIDs[edgeKey] = true
@@ -94,7 +94,7 @@ func ImportDomainObservations(doc *model.Document, observations []DomainObservat
 		if observation.TLS != nil {
 			tls := observation.TLS
 			addEvidence(model.Evidence{
-				ID: "ev/observation/tls/" + stableID(domain+"/"+tls.SHA256+"/"+observation.ObservedAt.UTC().Format(time.RFC3339Nano)),
+				ID:   "ev/observation/tls/" + stableID(domain+"/"+tls.SHA256+"/"+observation.ObservedAt.UTC().Format(time.RFC3339Nano)),
 				Kind: "tls-certificate-observation", Source: "TLS handshake", ObservedAt: observation.ObservedAt,
 				Collector: observation.Collector, Subject: domain,
 				Attributes: map[string]string{
@@ -111,7 +111,7 @@ func ImportDomainObservations(doc *model.Document, observations []DomainObservat
 				attrs["header:"+key] = value
 			}
 			addEvidence(model.Evidence{
-				ID: "ev/observation/http/" + stableID(domain+"/"+fmt.Sprint(observation.HTTP.StatusCode)+"/"+observation.ObservedAt.UTC().Format(time.RFC3339Nano)),
+				ID:   "ev/observation/http/" + stableID(domain+"/"+fmt.Sprint(observation.HTTP.StatusCode)+"/"+observation.ObservedAt.UTC().Format(time.RFC3339Nano)),
 				Kind: "http-response-observation", Source: "HTTPS HEAD", ObservedAt: observation.ObservedAt,
 				Collector: observation.Collector, Subject: domain, Attributes: attrs,
 			})
