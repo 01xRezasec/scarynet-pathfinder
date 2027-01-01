@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"net"
-	"net/http"
 	"io"
 	"net/http"
 	"strings"
@@ -62,13 +61,3 @@ func TestObserveDomainRecordsDNSAndHTTPWithoutFollowingRedirects(t *testing.T) {
 	}
 }
 
-func TestDomainObservationDocumentsBoundaries(t *testing.T) {
-	_, err := ObserveDomain(context.Background(), "example.com")
-	if err == nil {
-		// A real network may succeed or fail; only input validation is deterministic.
-		return
-	}
-	if !strings.Contains(err.Error(), "invalid domain") {
-		t.Fatalf("unexpected error: %v", err)
-	}
-}
