@@ -129,6 +129,9 @@ func discover(ctx context.Context, domains []string, client *http.Client, endpoi
 		if len(names) >= maxNamesPerDomain {
 			result.Warnings = append(result.Warnings, fmt.Sprintf("%s: CT name limit reached (%d); inventory may be incomplete", domain, maxNamesPerDomain))
 		}
+		if len(names) == 0 {
+			result.Warnings = append(result.Warnings, domain+": CT source returned no matching in-scope certificate names")
+		}
 		ordered := make([]string, 0, len(names))
 		for name := range names {
 			ordered = append(ordered, name)
