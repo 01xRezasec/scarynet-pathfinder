@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"strings"
 )
 
 type fakeResolver struct{}
@@ -79,5 +80,23 @@ func TestDiscoverDoesNotAssumeApexWasObserved(t *testing.T) {
 	}
 	if len(result.Assets) != 1 || result.Assets[0].Hostname != "api.example.com" {
 		t.Fatalf("collector must report only names actually returned by CT, got %#v", result.Assets)
+	}
+}
+
+func TestDiscoverReportsEmptyCTResult(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`[]`))
+	}))
+	defer server.Close()
+
+	result, err := discover(context.Background(), []string{"example.com"}, server.Client(), server.URL, fakeResolver{})
+	if err == nil {
+		t.Fatal("expected an incomplete-discovery error when CT returns no matching names")
+	}
+	if len(result.Assets) != 0 {
+		t.Fatalf("expected no invented assets, got %#v", result.Assets)
+	}
+	if len(result.Warnings) != 1 || !strings.Contains(result.Warnings[0], "no matching in-scope certificate names") {
+		t.Fatalf("expected an explicit empty-result warning, got %#v", result.Warnings)
 	}
 }
