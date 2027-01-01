@@ -5,7 +5,8 @@ import (
 	"errors"
 	"net"
 	"net/http"
-	"net/http/httptest"
+	"io"
+	"net/http"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +20,12 @@ func TestObserveDomainRejectsURLAndInvalidHost(t *testing.T) {
 	}
 }
 
+type roundTripFunc func(*http.Request) (*http.Response, error)
+
+func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
 type observationResolver struct{}
 
 func (observationResolver) LookupCNAME(context.Context, string) (string, error) {
@@ -30,20 +37,15 @@ func (observationResolver) LookupIPAddr(context.Context, string) ([]net.IPAddr, 
 }
 
 func TestObserveDomainRecordsDNSAndHTTPWithoutFollowingRedirects(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodHead || r.URL.Path != "/" {
-			t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method != http.MethodHead || r.URL.Host != "example.com" || r.URL.Path != "/" {
+			t.Errorf("unexpected request: %s %s", r.Method, r.URL.String())
 		}
-		w.Header().Set("Strict-Transport-Security", "max-age=31536000")
-		w.Header().Set("Location", "https://outside.example.net/")
-		w.WriteHeader(http.StatusMovedPermanently)
-	}))
-	defer server.Close()
-
-	client := server.Client()
-	client.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
-		return errors.New("test redirect policy should not be reached")
-	}
+		headers := make(http.Header)
+		headers.Set("Strict-Transport-Security", "max-age=31536000")
+		headers.Set("Location", "https://outside.example.net/")
+		return &http.Response{StatusCode: http.StatusMovedPermanently, Header: headers, Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
+	})}
 	result, err := observeDomain(context.Background(), "example.com", observationResolver{},
 		func(_, _ string, _ time.Duration) (net.Conn, error) { return nil, errors.New("no TLS in test") }, client)
 	if err != nil {
