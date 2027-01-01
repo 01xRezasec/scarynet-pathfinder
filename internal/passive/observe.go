@@ -131,7 +131,11 @@ func observeDomain(ctx context.Context, domain string, resolver domainResolver, 
 		req, reqErr := http.NewRequestWithContext(ctx, http.MethodHead, requestURL, nil)
 		if reqErr == nil {
 			req.Header.Set("User-Agent", "ScaryNet-PathFinder/1.0")
-			resp, requestErr := client.Do(req)
+			safeClient := *client
+			safeClient.CheckRedirect = func(_ *http.Request, _ []*http.Request) error {
+				return http.ErrUseLastResponse
+			}
+			resp, requestErr := safeClient.Do(req)
 			if requestErr != nil {
 				result.Warnings = append(result.Warnings, "HTTP HEAD request failed: "+requestErr.Error())
 			} else {

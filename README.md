@@ -57,16 +57,6 @@ pathfinder seed-normalize --input examples/seeds.example.txt --scope examples/se
 This first stage classifies and scope-checks seeds only; it does not make network requests. An organization name alone never authorizes discovery. Only explicitly approved domains, IPs, CIDRs, and ASNs are eligible for future passive collection. See [Seed-based discovery input](docs/SEED-DISCOVERY.md).
 
 
-### Approved-domain service observations
-
-For each explicitly approved domain, collect one bounded DNS, TLS, and HTTP observation:
-
-```sh
-pathfinder observe-domain --input seeds.txt --scope scope.json --output domain-observation.json
-```
-
-This performs DNS resolution, one TLS handshake to TCP/443, and one HTTP HEAD request to the approved hostname. Redirects are not followed. It does not enumerate subdomains, scan ports, or assess application vulnerabilities. Certificate and hosting relationships are evidence of service configuration, not proof of asset ownership or an attack path.
-
 ### Passive network discovery
 
 For explicitly approved network seeds, collect public registration and routing context:
