@@ -40,6 +40,8 @@ func main() {
 		runPassiveDiscover(os.Args[2:])
 	case "observe-domain":
 		runObserveDomain(os.Args[2:])
+	case "import-observations":
+		runImportObservations(os.Args[2:])
 	case "network-discover":
 		runNetworkDiscover(os.Args[2:])
 	case "import-inventory":
@@ -306,6 +308,29 @@ func runImportPassive(args []string) {
 	writeOutput(*outPath, append(data, '\n'))
 }
 
+
+func runImportObservations(args []string) {
+	fs := flag.NewFlagSet("import-observations", flag.ExitOnError)
+	inPath := fs.String("input", "", "Existing approved-scope engagement graph JSON")
+	observationsPath := fs.String("observations", "", "DNS/TLS/HTTP observation JSON")
+	outPath := fs.String("output", "observed-engagement.json", "Enriched graph output")
+	_ = fs.Parse(args)
+	if *inPath == "" || *observationsPath == "" {
+		fatalIf(fmt.Errorf("--input and --observations are required"))
+	}
+	doc, err := input.Load(*inPath)
+	fatalIf(err)
+	raw, err := os.ReadFile(*observationsPath)
+	fatalIf(err)
+	var observations []passive.DomainObservation
+	fatalIf(json.Unmarshal(raw, &observations))
+	fatalIf(passive.ImportDomainObservations(&doc, observations))
+	fatalIf(input.Validate(doc))
+	data, err := json.MarshalIndent(doc, "", "  ")
+	fatalIf(err)
+	writeOutput(*outPath, append(data, '\\n'))
+}
+
 func runImportRelationships(args []string) {
 	fs := flag.NewFlagSet("import-relationships", flag.ExitOnError)
 	inPath := fs.String("input", "", "Existing engagement graph JSON")
@@ -380,6 +405,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, "  pathfinder seed-normalize --input seeds.txt [--scope scope.json] [--output seeds.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder passive-discover --input seeds.txt --scope scope.json [--output inventory.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder observe-domain --input seeds.txt --scope scope.json [--output observations.json]")
+	fmt.Fprintln(os.Stderr, "  pathfinder import-observations --input engagement.json --observations observations.json [--output observed-engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder inventory-assets --input inventory.json")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-inventory --input inventory.json --objective ASSET_ID [--output engagement.json]")
 	fmt.Fprintln(os.Stderr, "  pathfinder import-passive --input passive-inventory.json --entry-point hostname/example.com --objective ip/v4-c000020a [--network network-inventory.json] [--output engagement.json]")
