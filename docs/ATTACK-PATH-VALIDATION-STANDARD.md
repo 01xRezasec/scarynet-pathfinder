@@ -28,7 +28,7 @@ Every proposed transition should pass these gates before it is marked path-eligi
 | Gate | Review question | Minimum record |
 |---|---|---|
 | Authorization | Is the source, target, method, and time window inside the approved scope? | Scope reference and authorization basis |
-| субъект / actor | Is the effective human, service, or system identity known? | Stable source identity or asset ID |
+| Actor | Is the effective human, service, or system identity known? | Stable source identity or asset ID |
 | Target | Is the exact target resource identified? | Stable target asset/resource ID |
 | Capability | Is the claimed action or permission explicit? | Narrow permission/action, not a vague label |
 | Conditions | Are material policy and environmental conditions recorded? | Relevant constraints and activation requirements |
