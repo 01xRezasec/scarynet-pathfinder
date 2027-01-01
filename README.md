@@ -67,6 +67,20 @@ pathfinder observe-domain --input seeds.txt --scope scope.json --output domain-o
 
 This performs DNS resolution, one TLS handshake to TCP/443, and one HTTP HEAD request to the approved hostname. Redirects are not followed. It does not enumerate subdomains, scan ports, or assess application vulnerabilities. Certificate and hosting relationships are evidence of service configuration, not proof of asset ownership or an attack path.
 
+### Import approved-domain observations into an engagement graph
+
+The observation collector writes a standalone DNS/TLS/HTTP JSON document. To make those observations available in graph reports, import them into an existing, valid engagement graph that already contains the approved hostname as an asset with ID `hostname/example.com` and type `hostname`:
+
+```sh
+pathfinder observe-domain --input seeds.txt --scope scope.json --output domain-observation.json
+pathfinder import-observations --input engagement.json --observations domain-observation.json --output enriched-engagement.json
+pathfinder analyze --input enriched-engagement.json --format html --output domain-observation-report.html
+```
+
+The input graph must pass normal graph validation, including valid evidence references on its existing relationships. The import adds observed DNS addresses as external IP assets and records DNS, TLS, and HTTP evidence. DNS resolution is represented only by `structural: true` relationships with `path_eligible: false`; TLS and HTTP observations are evidence records, not access transitions. Existing graph relationships are preserved.
+
+An observed address, certificate name, issuer, or hosting provider does not prove that the address or infrastructure is owned or controlled by the engagement organization. Review ownership and authorization independently before treating correlated infrastructure as an in-scope target. The importer does not enumerate additional hosts or create attack paths.
+
 ### Passive network discovery
 
 For explicitly approved network seeds, collect public registration and routing context:
