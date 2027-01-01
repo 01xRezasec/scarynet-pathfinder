@@ -63,3 +63,29 @@ func TestDeduplicatesNormalizedSeeds(t *testing.T) {
 		t.Fatalf("expected one normalized seed, got %d", len(doc.Seeds))
 	}
 }
+
+func TestNormalizePreservesURLPathAndQuery(t *testing.T) {
+	doc, err := Normalize([]string{"https://example.com/instance-123/login?next=%2Fhome#section"}, Scope{Domains: []string{"example.com"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(doc.Seeds) != 1 || !doc.Seeds[0].InScope {
+		t.Fatalf("expected one in-scope URL seed: %#v", doc.Seeds)
+	}
+	want := "https://example.com/instance-123/login?next=%2Fhome"
+	if doc.Seeds[0].Normalized != want {
+		t.Fatalf("normalized URL = %q, want %q", doc.Seeds[0].Normalized, want)
+	}
+}
+
+func TestNormalizeRejectsNonDefaultURLPort(t *testing.T) {
+	if _, err := Normalize([]string{"https://example.com:8443/admin"}, Scope{Domains: []string{"example.com"}}); err == nil {
+		t.Fatal("expected non-default URL port to be rejected")
+	}
+}
+
+func TestNormalizeRejectsHTTPURL(t *testing.T) {
+	if _, err := Normalize([]string{"http://example.com/instance"}, Scope{Domains: []string{"example.com"}}); err == nil {
+		t.Fatal("expected HTTP URL to be rejected because passive URL observation requires HTTPS")
+	}
+}

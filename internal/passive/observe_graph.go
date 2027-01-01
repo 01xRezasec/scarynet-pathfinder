@@ -106,7 +106,7 @@ func ImportDomainObservations(doc *model.Document, observations []DomainObservat
 			})
 		}
 		if observation.HTTP != nil {
-			attrs := map[string]string{"status_code": fmt.Sprint(observation.HTTP.StatusCode), "protocol": observation.HTTP.Protocol}
+			attrs := map[string]string{"status_code": fmt.Sprint(observation.HTTP.StatusCode), "protocol": observation.HTTP.Protocol, "target_url": observation.TargetURL}
 			for key, value := range observation.HTTP.Headers {
 				attrs["header:"+key] = value
 			}

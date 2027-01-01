@@ -18,6 +18,7 @@ type DomainObservation struct {
 	SchemaVersion string           `json:"schema_version"`
 	Collector     string           `json:"collector"`
 	Domain        string           `json:"domain"`
+	TargetURL     string           `json:"target_url"`
 	ObservedAt    time.Time        `json:"observed_at"`
 	DNS           DNSObservation   `json:"dns"`
 	TLS           *TLSObservation  `json:"tls,omitempty"`
@@ -53,22 +54,58 @@ type domainResolver interface {
 	LookupIPAddr(context.Context, string) ([]net.IPAddr, error)
 }
 
-// ObserveDomain performs bounded DNS lookups and one TLS handshake plus one
-// HTTP HEAD request against an explicitly approved hostname. It does not
-// enumerate subdomains, follow redirects, scan ports, or test vulnerabilities.
+// ObserveDomain performs bounded observations against the root path of an
+// explicitly approved hostname. It does not enumerate, scan, or test vulnerabilities.
 func ObserveDomain(ctx context.Context, rawDomain string) (DomainObservation, error) {
 	domain := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(rawDomain)), ".")
 	if !validDomain(domain) {
 		return DomainObservation{}, fmt.Errorf("invalid domain %q", rawDomain)
 	}
-	return observeDomain(ctx, domain, net.DefaultResolver, net.DialTimeout, http.DefaultClient)
+	return observeTarget(ctx, "https://"+domain+"/", net.DefaultResolver, net.DialTimeout, http.DefaultClient)
+}
+
+// ObserveURL performs bounded DNS/TLS observations for the approved hostname and
+// one HTTP HEAD request to the exact HTTPS URL path. Redirects are never followed.
+func ObserveURL(ctx context.Context, rawTargetURL string) (DomainObservation, error) {
+	u, err := url.Parse(strings.TrimSpace(rawTargetURL))
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+		return DomainObservation{}, fmt.Errorf("target must be an absolute HTTPS URL without user information")
+	}
+	if port := u.Port(); port != "" && port != "443" {
+		return DomainObservation{}, fmt.Errorf("non-default HTTPS ports are not supported")
+	}
+	domain := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	if !validDomain(domain) {
+		return DomainObservation{}, fmt.Errorf("invalid target hostname %q", u.Hostname())
+	}
+	u.Scheme = "https"
+	u.Host = domain
+	u.Fragment = ""
+	if u.Path == "" {
+		u.Path = "/"
+	}
+	return observeTarget(ctx, u.String(), net.DefaultResolver, net.DialTimeout, http.DefaultClient)
 }
 
 func observeDomain(ctx context.Context, domain string, resolver domainResolver, dial func(string, string, time.Duration) (net.Conn, error), client *http.Client) (DomainObservation, error) {
+	return observeTargetWithDependencies(ctx, "https://"+domain+"/", resolver, dial, client)
+}
+
+func observeTarget(ctx context.Context, targetURL string, resolver domainResolver, dial func(string, string, time.Duration) (net.Conn, error), client *http.Client) (DomainObservation, error) {
+	return observeTargetWithDependencies(ctx, targetURL, resolver, dial, client)
+}
+
+func observeTargetWithDependencies(ctx context.Context, targetURL string, resolver domainResolver, dial func(string, string, time.Duration) (net.Conn, error), client *http.Client) (DomainObservation, error) {
+	u, err := url.Parse(targetURL)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+		return DomainObservation{}, fmt.Errorf("invalid HTTPS observation target")
+	}
+	domain := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
 	now := time.Now().UTC()
 	result := DomainObservation{
 		SchemaVersion: "1", Collector: "approved-domain-dns-tls-http",
 		Domain:     domain,
+		TargetURL:  targetURL,
 		ObservedAt: now,
 		Warnings:   []string{},
 		Limitations: []string{
@@ -129,7 +166,7 @@ func observeDomain(ctx context.Context, domain string, resolver domainResolver, 
 	}
 
 	if ctx.Err() == nil {
-		requestURL := (&url.URL{Scheme: "https", Host: domain, Path: "/"}).String()
+		requestURL := targetURL
 		req, reqErr := http.NewRequestWithContext(ctx, http.MethodHead, requestURL, nil)
 		if reqErr == nil {
 			req.Header.Set("User-Agent", "ScaryNet-PathFinder/1.0")

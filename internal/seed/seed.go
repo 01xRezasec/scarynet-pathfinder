@@ -114,9 +114,13 @@ func classify(raw string) (Item, error) {
 
 	if strings.Contains(value, "://") {
 		u, err := url.Parse(value)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-			return Item{}, fmt.Errorf("URL must be an absolute HTTP(S) URL")
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+			return Item{}, fmt.Errorf("URL must be an absolute HTTPS URL")
 		}
+		if u.User != nil {
+			return Item{}, fmt.Errorf("URL user information is not supported")
+		}
+		u.Scheme = strings.ToLower(u.Scheme)
 		host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
 		if addr, parseErr := netip.ParseAddr(host); parseErr == nil {
 			host = addr.String()
@@ -127,12 +131,19 @@ func classify(raw string) (Item, error) {
 			host = "[" + host + "]"
 		}
 		if port := u.Port(); port != "" {
-			host += ":" + port
+			if (u.Scheme == "https" && port != "443") || (u.Scheme == "http" && port != "80") {
+				return Item{}, fmt.Errorf("non-default URL ports are not supported")
+			}
+		}
+		u.Host = host
+		u.Fragment = ""
+		if u.Path == "" {
+			u.Path = "/"
 		}
 		return Item{
 			Input:      value,
 			Kind:       "url",
-			Normalized: u.Scheme + "://" + host,
+			Normalized: u.String(),
 		}, nil
 	}
 
