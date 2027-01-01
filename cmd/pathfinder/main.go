@@ -151,11 +151,14 @@ func runPassiveDiscover(args []string) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), *timeout)
 	defer cancel()
-	result, err := passive.Discover(ctx, domains)
-	fatalIf(err)
+	result, discoverErr := passive.Discover(ctx, domains)
+	// Preserve the diagnostic inventory even when discovery found no names or
+	// the CT source was unavailable. The non-zero exit still signals an
+	// incomplete collection after the report has been written.
 	data, err := json.MarshalIndent(result, "", "  ")
 	fatalIf(err)
 	writeOutput(*outPath, append(data, '\n'))
+	fatalIf(discoverErr)
 }
 
 func runNetworkDiscover(args []string) {
