@@ -60,3 +60,30 @@ func TestObserveDomainRecordsDNSAndHTTPWithoutFollowingRedirects(t *testing.T) {
 		t.Fatalf("expected HSTS header to be recorded: %#v", result.HTTP.Headers)
 	}
 }
+
+func TestObserveTargetRequestsExactURLPath(t *testing.T) {
+	const target = "https://example.com/instance-123/login?next=%2Fhome"
+	client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		if r.Method != http.MethodHead {
+			t.Errorf("method = %q, want HEAD", r.Method)
+		}
+		if got := r.URL.RequestURI(); got != "/instance-123/login?next=%2Fhome" {
+			t.Errorf("request URI = %q, want exact instance path and query", got)
+		}
+		return &http.Response{StatusCode: http.StatusOK, Header: make(http.Header), Body: io.NopCloser(strings.NewReader("")), Request: r}, nil
+	})}
+	result, err := observeTargetWithDependencies(context.Background(), target, observationResolver{},
+		func(_, _ string, _ time.Duration) (net.Conn, error) { return nil, errors.New("test TLS unavailable") }, client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if result.TargetURL != target {
+		t.Fatalf("target URL = %q, want %q", result.TargetURL, target)
+	}
+	if result.Domain != "example.com" {
+		t.Fatalf("domain = %q, want example.com", result.Domain)
+	}
+	if result.HTTP == nil || result.HTTP.StatusCode != http.StatusOK {
+		t.Fatalf("expected HTTP observation: %#v", result.HTTP)
+	}
+}
