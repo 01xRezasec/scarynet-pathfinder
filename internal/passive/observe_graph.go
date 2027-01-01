@@ -139,7 +139,9 @@ func ImportDomainObservations(doc *model.Document, observations []DomainObservat
 
 func containsString(values []string, value string) bool {
 	for _, item := range values {
-		if item == value { return true }
+		if item == value {
+			return true
+		}
 	}
 	return false
 }
