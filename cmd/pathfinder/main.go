@@ -165,7 +165,6 @@ func runPassiveDiscover(args []string) {
 	fatalIf(discoverErr)
 }
 
-
 func runObserveDomain(args []string) {
 	fs := flag.NewFlagSet("observe-domain", flag.ExitOnError)
 	inPath := fs.String("input", "", "Text file containing explicitly approved domain or URL seeds")
@@ -307,7 +306,6 @@ func runImportPassive(args []string) {
 	fatalIf(err)
 	writeOutput(*outPath, append(data, '\n'))
 }
-
 
 func runImportObservations(args []string) {
 	fs := flag.NewFlagSet("import-observations", flag.ExitOnError)
