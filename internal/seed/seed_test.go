@@ -83,3 +83,9 @@ func TestNormalizeRejectsNonDefaultURLPort(t *testing.T) {
 		t.Fatal("expected non-default URL port to be rejected")
 	}
 }
+
+func TestNormalizeRejectsHTTPURL(t *testing.T) {
+	if _, err := Normalize([]string{"http://example.com/instance"}, Scope{Domains: []string{"example.com"}}); err == nil {
+		t.Fatal("expected HTTP URL to be rejected because passive URL observation requires HTTPS")
+	}
+}
