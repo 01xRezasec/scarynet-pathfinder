@@ -114,8 +114,8 @@ func classify(raw string) (Item, error) {
 
 	if strings.Contains(value, "://") {
 		u, err := url.Parse(value)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" {
-			return Item{}, fmt.Errorf("URL must be an absolute HTTP(S) URL")
+		if err != nil || u.Scheme != "https" || u.Hostname() == "" {
+			return Item{}, fmt.Errorf("URL must be an absolute HTTPS URL")
 		}
 		if u.User != nil {
 			return Item{}, fmt.Errorf("URL user information is not supported")
