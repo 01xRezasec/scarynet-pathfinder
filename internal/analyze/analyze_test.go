@@ -194,3 +194,28 @@ func TestRunDoesNotReportZeroStepObjectiveAsAttackPath(t *testing.T) {
 		t.Fatalf("already-reached objective must not be reported unreachable: %#v", got.Unreachable)
 	}
 }
+func TestRunInitializesEmptyResultSlices(t *testing.T) {
+	doc := model.Document{
+		Engagement: model.Engagement{Name: "empty result"},
+		Assets: []model.Asset{
+			{ID: "host", Name: "Host", Criticality: 1},
+		},
+		EntryPoints: []string{"host"},
+		Objectives:  []string{"host"},
+	}
+
+	got, err := Run(doc, Options{MaxPaths: 10, MaxDepth: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got.Paths == nil {
+		t.Fatal("Paths must be an empty slice, not nil")
+	}
+	if got.AlreadyReached == nil {
+		t.Fatal("AlreadyReached must be a non-nil slice")
+	}
+	if got.Unreachable == nil {
+		t.Fatal("Unreachable must be an empty slice, not nil")
+	}
+}
