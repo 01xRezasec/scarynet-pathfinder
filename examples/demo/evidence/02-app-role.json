@@ -1,0 +1,1 @@
+{"principal":"support.operator","application":"internal-app","role":"support-operator","permissions":["read:case","access:application"],"source":"synthetic-app-authorization-export"}

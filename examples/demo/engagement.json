@@ -1,0 +1,17 @@
+{
+  "version": "1",
+  "engagement": {"name": "ScaryNet PathFinder — Synthetic Access Chain", "scope": "Synthetic lab data only; no real organization or systems"},
+  "assets": [
+    {"id":"edge-vpn","name":"Remote Access Gateway","type":"network-edge","criticality":3,"external":true,"notes":"Synthetic assessment entry point."},
+    {"id":"app-01","name":"Internal Application","type":"application","criticality":4},
+    {"id":"db-01","name":"Customer Database","type":"database","criticality":5}
+  ],
+  "identities": [
+    {"id":"user-support","name":"Support Operator","kind":"human"},
+    {"id":"svc-app","name":"Application Service Identity","kind":"service"}
+  ],
+  "evidence": [],
+  "relationships": [],
+  "entry_points": ["edge-vpn"],
+  "objectives": ["db-01"]
+}
