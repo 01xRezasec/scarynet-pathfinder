@@ -76,10 +76,13 @@ func Run(d model.Document, o Options) (Result, error) {
 	}
 
 	result := Result{
-		Engagement:    d.Engagement.Name,
-		NodeLabels:    labels,
-		Nodes:         len(labels),
-		Relationships: len(d.Relationships),
+		Engagement:     d.Engagement.Name,
+		Paths:          make([]Path, 0),
+		AlreadyReached: make([]string, 0),
+		Unreachable:    make([]string, 0),
+		NodeLabels:     labels,
+		Nodes:          len(labels),
+		Relationships:  len(d.Relationships),
 	}
 
 	for _, objective := range d.Objectives {
